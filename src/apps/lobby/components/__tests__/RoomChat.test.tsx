@@ -2,7 +2,8 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createRef } from 'react'
 import RoomChat, { type RoomChatHandle } from '../RoomChat'
-import type { ChatMessage } from '@/types/roomChat'
+import { SLASH_COMMANDS, type ChatMessage } from '@/types/roomChat'
+import { DISPLAY_NAME_MAX_CHARS, displayNameCommand } from '@/utils/displayName'
 
 // The chat surface itself (MoonBase#1226): literal text rendering, the
 // composer's keyboard/limit/disabled rules, and the unread affordances.
@@ -628,6 +629,107 @@ describe('RoomChat', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
     fireEvent.change(input, { target: { value: '/w' } })
     expect(options()).toEqual(['wordchain', 'wordle'])
+  })
+
+  // A command with `run` (LobbyGame's /name) is this device's: it runs
+  // here and never reaches the room, accepted or not.
+  describe('a command this device runs', () => {
+    const setup = () => {
+      const run = vi.fn()
+      const onSend = vi.fn()
+      const utils = render(<RoomChat {...baseProps} onSend={onSend} messages={[]} slashCommands={[...commands, displayNameCommand(run)]} />)
+      const input = screen.getByLabelText('Chat message') as HTMLTextAreaElement
+      const type = (value: string) => fireEvent.change(input, { target: { value } })
+      const enter = (value: string) => {
+        type(value)
+        fireEvent.keyDown(input, { key: 'Enter' })
+      }
+      const sendButton = () => screen.getByRole('button', { name: 'Send' })
+      return { run, onSend, input, type, enter, sendButton, ...utils }
+    }
+
+    it('runs with its arguments, trimmed, instead of sending, and clears the composer', () => {
+      const { run, onSend, input, enter } = setup()
+      enter('  /NAME  Ann Lee ')
+      expect(run).toHaveBeenCalledWith('Ann Lee')
+      expect(onSend).not.toHaveBeenCalled()
+      expect(input.value).toBe('')
+    })
+
+    it('runs from the Send button too', () => {
+      const { run, type, sendButton } = setup()
+      type('/name Ann')
+      fireEvent.click(sendButton())
+      expect(run).toHaveBeenCalledWith('Ann')
+    })
+
+    it('takes a name up to the limit in code points', () => {
+      const { run, enter } = setup()
+      enter(`/name ${'🎲'.repeat(DISPLAY_NAME_MAX_CHARS)}`)
+      expect(run).toHaveBeenCalledWith('🎲'.repeat(DISPLAY_NAME_MAX_CHARS))
+    })
+
+    it('arguments it refuses keep the draft, unsent, say why, and disable Send', () => {
+      const { run, onSend, input, enter, sendButton } = setup()
+      for (const held of [`/name ${'a'.repeat(DISPLAY_NAME_MAX_CHARS + 1)}`, '/name   ', '/name Ann\nLee', '/name microgpt']) {
+        enter(held)
+        expect(input.value, held).toBe(held)
+        expect(screen.getByRole('status').textContent, held).toContain('/name your name')
+        expect((sendButton() as HTMLButtonElement).disabled, held).toBe(true)
+      }
+      expect(run).not.toHaveBeenCalled()
+      expect(onSend).not.toHaveBeenCalled()
+    })
+
+    it('a bare /name in the menu completes rather than runs', () => {
+      const { run, input, enter } = setup()
+      enter('/name')
+      expect(input.value).toBe('/name ')
+      expect(run).not.toHaveBeenCalled()
+    })
+
+    it('spends none of the chat budget, and runs while chat cools down', () => {
+      const { run, onSend, enter, type, sendButton } = setup()
+      for (let i = 0; i < 5; i++) enter('/name Ann')
+      expect(run).toHaveBeenCalledTimes(5)
+      expect(screen.queryByRole('status')).toBeNull()
+      for (const text of ['a', 'b', 'c', 'd']) enter(text)
+      expect(onSend).toHaveBeenCalledTimes(3)
+      expect(screen.getByRole('status').textContent).toContain('hold on')
+      type('/name Bob')
+      expect((sendButton() as HTMLButtonElement).disabled).toBe(false)
+      fireEvent.click(sendButton())
+      expect(run).toHaveBeenLastCalledWith('Bob')
+    })
+
+    it('a longer word, or a hub command, is still chat', () => {
+      const { run, onSend, enter } = setup()
+      enter('/names Ann')
+      enter('/wordchain cold warm')
+      expect(run).not.toHaveBeenCalled()
+      expect(onSend.mock.calls).toEqual([['/names Ann'], ['/wordchain cold warm']])
+    })
+
+    it('the menu lists it with its usage', () => {
+      const { type } = setup()
+      type('/n')
+      expect(options()).toEqual(['name'])
+      expect(screen.getByRole('listbox').textContent).toContain('/name your name')
+    })
+
+    // An older client sends `/name Bob` as chat: the hub answers nothing,
+    // so it is not highlighted as a command; /wordchain beside it is.
+    it("someone else's /name is plain chat", () => {
+      const { container } = render(
+        <RoomChat
+          {...baseProps}
+          messages={[msg(1, 'bob', '/name Bob'), msg(2, 'bob', '/wordchain cold warm')]}
+          slashCommands={[...SLASH_COMMANDS, displayNameCommand(vi.fn())]}
+        />
+      )
+      const highlighted = [...container.querySelectorAll('[data-command]')].map(node => node.textContent)
+      expect(highlighted).toEqual(['/wordchain'])
+    })
   })
 
   it('offers /wordchain by default and says so in the placeholder', () => {

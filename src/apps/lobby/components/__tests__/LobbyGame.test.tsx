@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useEffect, useImperativeHandle, type Ref } from 'react'
+import { useEffect, useImperativeHandle, type ComponentProps } from 'react'
+import type RoomChat from '../RoomChat'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { UseLobby } from '@/hooks/useLobby'
 import { fakeVoiceMesh } from '@/test/fakeVoice'
@@ -11,6 +12,7 @@ import type { GoView } from '@/apps/go/wire'
 import type { SpadesView } from '@/apps/spades/wire'
 import type { WordchainView } from '@/apps/wordchains/wire'
 import type { GameState } from '@/types/golf'
+import { SLASH_COMMANDS, type SlashCommand } from '@/types/roomChat'
 import type { CommandRegistry } from '@/utils/commandRegistry'
 import { COMMAND_HOTKEY } from '@/utils/hotkeys'
 
@@ -94,9 +96,11 @@ vi.mock('@/apps/rummy/components/RummyTable', () => ({
 }))
 const openChat = vi.fn()
 const askBot = vi.fn()
+let chatCommands: SlashCommand[] | undefined
 vi.mock('../RoomChat', () => ({
-  default: function Chat({ ref }: { ref?: Ref<{ open: () => void; askBot: () => void }> }) {
+  default: function Chat({ ref, slashCommands }: Pick<ComponentProps<typeof RoomChat>, 'ref' | 'slashCommands'>) {
     useImperativeHandle(ref, () => ({ open: openChat, askBot }))
+    chatCommands = slashCommands
     return <div>chat</div>
   }
 }))
@@ -127,6 +131,7 @@ describe('LobbyGame', () => {
 
   beforeEach(() => {
     cleanup()
+    chatCommands = undefined
     state.castle.view = null
     state.wordchain.view = null
     state.golf.view = null
@@ -186,6 +191,18 @@ describe('LobbyGame', () => {
     state.room = null
     rerender(<LobbyGame />)
     expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  // `/name` in chat sets the same name the panel's form does.
+  it("chat offers the hub's commands and /name, which sets the display name", () => {
+    state.room = { roomId: 'R1', players: [], games: [] }
+    render(<LobbyGame />)
+    expect(screen.getByText('chat')).toBeTruthy()
+    expect(chatCommands?.map(spec => spec.name)).toEqual([...SLASH_COMMANDS.map(spec => spec.name), 'name'])
+    act(() => chatCommands?.find(spec => spec.name === 'name')?.run?.('Ann'))
+    expect(state.setDisplayName).toHaveBeenCalledWith('Ann')
+    // Chat shows nothing for it, so the lobby's status line confirms.
+    expect(screen.getByText('Name set to Ann').getAttribute('role')).toBe('status')
   })
 
   // The quick race's pool has no chat (MoonBase#1736): the hub refuses it.

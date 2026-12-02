@@ -9,6 +9,7 @@ import {
   botMentionPrefix,
   chatCooldownMs,
   chatTextBytes,
+  commandAt,
   drainChatBudget,
   newChatSendBudget,
   slashCommand,
@@ -281,6 +282,12 @@ const RoomChat = ({
   const overLimit = draftBytes > CHAT_TEXT_BYTE_LIMIT
   const nearLimit = draftBytes > CHAT_TEXT_BYTE_LIMIT - 100
   const coolingDown = cooldownUntil !== null
+  // A draft naming this device's command: it runs here, or is held with
+  // its usage shown, and is never chat.
+  const local = useMemo(() => {
+    const found = commandAt(trimmedDraft, slashCommands)
+    return found?.spec.run ? { ...found, held: !found.spec.accepts(found.rest) } : null
+  }, [trimmedDraft, slashCommands])
   const botCompletion = botCompletionFor(draft)
   const completions = useMemo(
     () => (slashDismissedFor === draft ? [] : slashCompletions(draft, slashCommands)),
@@ -335,6 +342,13 @@ const RoomChat = ({
 
   const send = useCallback(() => {
     if (!trimmedDraft || !connected || overLimit) return
+    if (local) {
+      if (local.held) return
+      local.spec.run?.(local.rest.trim())
+      setDraft('')
+      setRefused(false)
+      return
+    }
     const now = Date.now()
     // Spend from the mirror before shipping; an empty bucket keeps the
     // draft in place and starts the cooldown instead of earning a
@@ -352,7 +366,7 @@ const RoomChat = ({
     setRefused(false)
     followingRef.current = true
     if (wait > 0) setCooldownUntil(now + wait)
-  }, [trimmedDraft, connected, overLimit, budget, onSend])
+  }, [trimmedDraft, connected, overLimit, local, budget, onSend])
 
   // Re-enable Send as the mirror refills: the timeout is the clock
   // reporting back in.
@@ -579,10 +593,16 @@ const RoomChat = ({
             {/* role="status" is a polite live region, so the cooldown
               * and refusal reach screen readers without touching the
               * message announcement region. */}
-            {(refused || coolingDown) && (
+            {local?.held ? (
               <span className={styles.cooldownHint} role="status">
-                {refused ? 'not sent — hold on a moment…' : 'hold on a moment…'}
+                {local.spec.usage} — {local.spec.description}
               </span>
+            ) : (
+              (refused || coolingDown) && (
+                <span className={styles.cooldownHint} role="status">
+                  {refused ? 'not sent — hold on a moment…' : 'hold on a moment…'}
+                </span>
+              )
             )}
             {(nearLimit || overLimit) && (
               <span className={`${styles.byteCount} ${overLimit ? styles.overLimit : ''}`}>
@@ -593,7 +613,7 @@ const RoomChat = ({
               type="button"
               className={styles.sendButton}
               onClick={send}
-              disabled={!connected || trimmedDraft.length === 0 || overLimit || coolingDown}
+              disabled={!connected || trimmedDraft.length === 0 || overLimit || (local ? local.held : coolingDown)}
               title={coolingDown ? 'Chat is rate limited — waiting a moment' : undefined}
             >
               Send

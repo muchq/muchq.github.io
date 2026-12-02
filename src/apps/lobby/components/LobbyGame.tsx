@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import ThoughtsGame from '@/apps/thoughts/components/ThoughtsGame'
 import GameReview from '@/apps/chess/components/GameReview'
 import RoomChat, { type RoomChatHandle } from './RoomChat'
@@ -14,6 +14,8 @@ import type { GameTable, LobbyTables, TableContext } from '../games'
 import type { HubGameName } from '@/utils/hubStream'
 import { HUB_GAMES } from '@/utils/hubStream'
 import { safeLocalStorage } from '@/utils/safeLocalStorage'
+import { displayNameCommand } from '@/utils/displayName'
+import { SLASH_COMMANDS } from '@/types/roomChat'
 import { QUICK_ROOM_ID } from '@/apps/wordchains/wire'
 import styles from './LobbyGame.module.css'
 
@@ -45,7 +47,7 @@ const panelWanted = (): boolean => safeLocalStorage.get(PANEL_KEY) !== 'hidden' 
 const LobbyGame = (props: UseLobbyProps) => {
   const lobby = useLobby(props)
   const [challenge, setChallenge] = useState<string | null>(null)
-  const { chess, chat, connected, playerId, notice, room } = lobby
+  const { chess, chat, connected, playerId, notice, room, setDisplayName } = lobby
   const [challengeRoom, setChallengeRoom] = useState(room?.roomId)
   if (challengeRoom !== room?.roomId) {
     setChallengeRoom(room?.roomId)
@@ -127,6 +129,17 @@ const LobbyGame = (props: UseLobbyProps) => {
   // The menu's own word in the status line, until the hook has one or a
   // couple of seconds pass.
   const [said, setSaid] = useState('')
+  // Chat shows nothing for /name, so the status line confirms it.
+  const chatCommands = useMemo(
+    () => [
+      ...SLASH_COMMANDS,
+      displayNameCommand(name => {
+        setDisplayName(name)
+        setSaid(`Name set to ${name}`)
+      })
+    ],
+    [setDisplayName]
+  )
   useEffect(() => {
     if (!said) return
     const timer = window.setTimeout(() => setSaid(''), 2000)
@@ -245,6 +258,7 @@ const LobbyGame = (props: UseLobbyProps) => {
             rejection={chat.rejection}
             onSend={lobby.sendChat}
             nameOf={lobby.nameOf}
+            slashCommands={chatCommands}
           />
         </div>
       )}

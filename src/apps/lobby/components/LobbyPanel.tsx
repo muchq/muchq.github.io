@@ -11,6 +11,7 @@ import { nameOf as goNameOf } from '@/apps/go/terms'
 import { nameOf } from '@/apps/chess/rules'
 import RoundRobins from './RoundRobins'
 import type { VoiceMesh, VoiceView } from '@/utils/voiceMesh'
+import { DISPLAY_NAME_MAX_CHARS } from '@/utils/displayName'
 import { CATALOG, FAMILIES, FAMILY_NOUNS, familyOf, type GameFamily } from '../catalog'
 import { atTable, offerFor, pairingAt, seatsOf, tableFor } from '../offers'
 import type { TableHook } from '../games'
@@ -230,7 +231,7 @@ const NameForm = ({ current, onSave, connected }: { current: string; onSave: (na
         onSave(draft)
       }}
     >
-      <input aria-label="Your name" value={draft} maxLength={24} onChange={event => setDraft(event.target.value)} placeholder="Your name" />
+      <input aria-label="Your name" value={draft} maxLength={DISPLAY_NAME_MAX_CHARS} onChange={event => setDraft(event.target.value)} placeholder="Your name" />
       <button type="submit" className={styles.secondary} disabled={!connected || draft.trim() === current}>
         Save name
       </button>
@@ -367,7 +368,7 @@ const LobbyPanel = ({ lobby, roomCodeRef, onOpenChat, onPreviewChallenge }: Lobb
       </div>
       <section className={styles.section} aria-labelledby="lobby-players">
         <h2 id="lobby-players">Players</h2>
-        <NameForm current={lobby.displayName} onSave={lobby.setDisplayName} connected={connected} />
+        <NameForm key={lobby.displayName} current={lobby.displayName} onSave={lobby.setDisplayName} connected={connected} />
         <ul className={styles.list}>
           {room.players.map(player => (
             <li key={player.playerId} className={styles.row}>
