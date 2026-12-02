@@ -11,6 +11,7 @@ import {
   newChatSendBudget,
   spendChatToken,
   SLASH_COMMANDS,
+  commandAt,
   slashCommand,
   slashCompletions,
   type ChatMessage
@@ -181,6 +182,25 @@ describe('slashCommand', () => {
       '/nope cat dog'
     ]) {
       expect(slashCommand(text), text).toBeNull()
+    }
+  })
+})
+
+// The command word a draft starts with, whatever follows: the one
+// grammar both the hub's commands and this device's share.
+describe('commandAt', () => {
+  const commands = [...SLASH_COMMANDS, { name: 'name', usage: '/name', description: 'test', accepts: () => false, run: () => {} }]
+
+  it('matches the word, any case, then ASCII whitespace or nothing, accepted or not', () => {
+    expect(commandAt('/name', commands)).toMatchObject({ command: '/name', rest: '' })
+    expect(commandAt('/NaMe\tAnn', commands)).toMatchObject({ command: '/NaMe', rest: '\tAnn' })
+    expect(commandAt('/name\nAnn', commands)).toMatchObject({ rest: '\nAnn' })
+    expect(commandAt('/wordchain cold', commands)?.spec.name).toBe('wordchain')
+  })
+
+  it('is nothing for a longer word, a later word, or an unknown one', () => {
+    for (const text of ['/names Ann', '/name:Ann', ' /name Ann', 'hi /name Ann', '/nope', '/']) {
+      expect(commandAt(text, commands), text).toBeNull()
     }
   })
 })

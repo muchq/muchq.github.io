@@ -48,7 +48,6 @@ const LobbyGame = (props: UseLobbyProps) => {
   const lobby = useLobby(props)
   const [challenge, setChallenge] = useState<string | null>(null)
   const { chess, chat, connected, playerId, notice, room, setDisplayName } = lobby
-  const chatCommands = useMemo(() => [...SLASH_COMMANDS, displayNameCommand(setDisplayName)], [setDisplayName])
   const [challengeRoom, setChallengeRoom] = useState(room?.roomId)
   if (challengeRoom !== room?.roomId) {
     setChallengeRoom(room?.roomId)
@@ -130,6 +129,17 @@ const LobbyGame = (props: UseLobbyProps) => {
   // The menu's own word in the status line, until the hook has one or a
   // couple of seconds pass.
   const [said, setSaid] = useState('')
+  // Chat shows nothing for /name, so the status line confirms it.
+  const chatCommands = useMemo(
+    () => [
+      ...SLASH_COMMANDS,
+      displayNameCommand(name => {
+        setDisplayName(name)
+        setSaid(`Name set to ${name}`)
+      })
+    ],
+    [setDisplayName]
+  )
   useEffect(() => {
     if (!said) return
     const timer = window.setTimeout(() => setSaid(''), 2000)

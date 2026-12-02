@@ -75,35 +75,29 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   }
 ]
 
-// The command at the very start of `text` (any case), followed by ASCII
-// whitespace and arguments it accepts. Returns the typed command, the
-// remainder, and the command's spec, or null for text the hub leaves as
-// chat.
-export function slashCommand(
+// The command `text` starts with (any case), followed by ASCII
+// whitespace or nothing, and the text after it, whatever its arguments.
+export function commandAt(
   text: string,
-  commands: SlashCommand[] = SLASH_COMMANDS
+  commands: SlashCommand[]
 ): { command: string; rest: string; spec: SlashCommand } | null {
   for (const spec of commands) {
     const command = text.slice(0, spec.name.length + 1)
     if (command.toLowerCase() !== `/${spec.name}`) continue
     const rest = text.slice(command.length)
-    if (rest.length === 0 || !isAsciiSpace(rest.charCodeAt(0))) continue
-    if (spec.accepts(rest)) return { command, rest, spec }
+    if (rest.length === 0 || isAsciiSpace(rest.charCodeAt(0))) return { command, rest, spec }
   }
   return null
 }
 
-// The command with `run` that `text` starts with (any case), followed by
-// ASCII whitespace or nothing, and the text after it: whatever its
-// arguments, such a draft is never chat.
-export function localCommand(text: string, commands: SlashCommand[]): { spec: SlashCommand; rest: string } | null {
-  for (const spec of commands) {
-    if (!spec.run) continue
-    if (text.slice(0, spec.name.length + 1).toLowerCase() !== `/${spec.name}`) continue
-    const rest = text.slice(spec.name.length + 1)
-    if (rest.length === 0 || isAsciiSpace(rest.charCodeAt(0))) return { spec, rest }
-  }
-  return null
+// The command at the very start of `text` with arguments it accepts, or
+// null for text the hub leaves as chat.
+export function slashCommand(
+  text: string,
+  commands: SlashCommand[] = SLASH_COMMANDS
+): { command: string; rest: string; spec: SlashCommand } | null {
+  const found = commandAt(text, commands)
+  return found !== null && found.rest !== '' && found.spec.accepts(found.rest) ? found : null
 }
 
 // The commands a draft of just `/` and a partial name could still

@@ -368,7 +368,7 @@ const LobbyPanel = ({ lobby, roomCodeRef, onOpenChat, onPreviewChallenge }: Lobb
       </div>
       <section className={styles.section} aria-labelledby="lobby-players">
         <h2 id="lobby-players">Players</h2>
-        <NameForm current={lobby.displayName} onSave={lobby.setDisplayName} connected={connected} />
+        <NameForm key={lobby.displayName} current={lobby.displayName} onSave={lobby.setDisplayName} connected={connected} />
         <ul className={styles.list}>
           {room.players.map(player => (
             <li key={player.playerId} className={styles.row}>

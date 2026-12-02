@@ -989,6 +989,15 @@ describe('LobbyPanel', () => {
       expect(players.getByText('bob')).toBeTruthy()
     })
 
+    // `/name` in chat changes the name under an open panel: the field
+    // follows, so Save can't put the old one back.
+    it('the field follows a name set elsewhere', () => {
+      const { rerender } = render(<LobbyPanel lobby={lobby({ room: named, displayName: 'Bob' })} />)
+      rerender(<LobbyPanel lobby={lobby({ room: named, displayName: 'Ann' })} />)
+      expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue('Ann')
+      expect(screen.getByRole('button', { name: 'Save name' })).toBeDisabled()
+    })
+
     it('saves the name typed, and shows the one kept', () => {
       const held = lobby({ room: named, displayName: 'Ann' })
       render(<LobbyPanel lobby={held} />)
