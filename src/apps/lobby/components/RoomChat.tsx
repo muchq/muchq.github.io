@@ -10,6 +10,7 @@ import {
   chatCooldownMs,
   chatTextBytes,
   drainChatBudget,
+  localCommand,
   newChatSendBudget,
   slashCommand,
   slashCompletions,
@@ -335,6 +336,14 @@ const RoomChat = ({
 
   const send = useCallback(() => {
     if (!trimmedDraft || !connected || overLimit) return
+    // This device's command: run it, or hold a draft it refuses.
+    const local = localCommand(trimmedDraft, slashCommands)
+    if (local) {
+      if (!local.spec.accepts(local.rest)) return
+      local.spec.run?.(local.rest.trim())
+      setDraft('')
+      return
+    }
     const now = Date.now()
     // Spend from the mirror before shipping; an empty bucket keeps the
     // draft in place and starts the cooldown instead of earning a
@@ -352,7 +361,7 @@ const RoomChat = ({
     setRefused(false)
     followingRef.current = true
     if (wait > 0) setCooldownUntil(now + wait)
-  }, [trimmedDraft, connected, overLimit, budget, onSend])
+  }, [trimmedDraft, connected, overLimit, slashCommands, budget, onSend])
 
   // Re-enable Send as the mirror refills: the timeout is the clock
   // reporting back in.

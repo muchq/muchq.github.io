@@ -630,6 +630,57 @@ describe('RoomChat', () => {
     expect(options()).toEqual(['wordchain', 'wordle'])
   })
 
+  // A command with `run` (LobbyGame's /name) is this device's: it runs
+  // here and never reaches the room, accepted or not.
+  describe('a command this device runs', () => {
+    const setup = () => {
+      const run = vi.fn()
+      const onSend = vi.fn()
+      const local = { name: 'name', usage: '/name your name', description: 'set your name', accepts: (a: string) => a.trim() !== '' && a.trim().length <= 3, run }
+      render(<RoomChat {...baseProps} onSend={onSend} messages={[]} slashCommands={[...commands, local]} />)
+      const input = screen.getByLabelText('Chat message') as HTMLTextAreaElement
+      const enter = (value: string) => {
+        fireEvent.change(input, { target: { value } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+      }
+      return { run, onSend, input, enter }
+    }
+
+    it('runs with its arguments instead of sending, and clears the composer', () => {
+      const { run, onSend, input, enter } = setup()
+      enter('  /NAME  Ann ')
+      expect(run).toHaveBeenCalledWith('Ann')
+      expect(onSend).not.toHaveBeenCalled()
+      expect(input.value).toBe('')
+    })
+
+    it('arguments it refuses keep the draft, unsent', () => {
+      const { run, onSend, input, enter } = setup()
+      enter('/name Annabel')
+      enter('/name   ')
+      expect(run).not.toHaveBeenCalled()
+      expect(onSend).not.toHaveBeenCalled()
+      expect(input.value).toBe('/name   ')
+    })
+
+    it('spends none of the chat budget', () => {
+      const { run, onSend, enter } = setup()
+      for (let i = 0; i < 5; i++) enter('/name Ann')
+      expect(run).toHaveBeenCalledTimes(5)
+      expect(screen.queryByRole('status')).toBeNull()
+      enter('hi')
+      expect(onSend).toHaveBeenCalledWith('hi')
+    })
+
+    it('a longer word, or a hub command, is still chat', () => {
+      const { run, onSend, enter } = setup()
+      enter('/names Ann')
+      enter('/wordchain cold warm')
+      expect(run).not.toHaveBeenCalled()
+      expect(onSend.mock.calls).toEqual([['/names Ann'], ['/wordchain cold warm']])
+    })
+  })
+
   it('offers /wordchain by default and says so in the placeholder', () => {
     render(<RoomChat {...baseProps} messages={[]} />)
     const input = screen.getByLabelText('Chat message')

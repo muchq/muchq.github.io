@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import ThoughtsGame from '@/apps/thoughts/components/ThoughtsGame'
 import GameReview from '@/apps/chess/components/GameReview'
 import RoomChat, { type RoomChatHandle } from './RoomChat'
@@ -14,6 +14,8 @@ import type { GameTable, LobbyTables, TableContext } from '../games'
 import type { HubGameName } from '@/utils/hubStream'
 import { HUB_GAMES } from '@/utils/hubStream'
 import { safeLocalStorage } from '@/utils/safeLocalStorage'
+import { displayNameCommand } from '@/utils/displayName'
+import { SLASH_COMMANDS } from '@/types/roomChat'
 import { QUICK_ROOM_ID } from '@/apps/wordchains/wire'
 import styles from './LobbyGame.module.css'
 
@@ -45,7 +47,8 @@ const panelWanted = (): boolean => safeLocalStorage.get(PANEL_KEY) !== 'hidden' 
 const LobbyGame = (props: UseLobbyProps) => {
   const lobby = useLobby(props)
   const [challenge, setChallenge] = useState<string | null>(null)
-  const { chess, chat, connected, playerId, notice, room } = lobby
+  const { chess, chat, connected, playerId, notice, room, setDisplayName } = lobby
+  const chatCommands = useMemo(() => [...SLASH_COMMANDS, displayNameCommand(setDisplayName)], [setDisplayName])
   const [challengeRoom, setChallengeRoom] = useState(room?.roomId)
   if (challengeRoom !== room?.roomId) {
     setChallengeRoom(room?.roomId)
@@ -245,6 +248,7 @@ const LobbyGame = (props: UseLobbyProps) => {
             rejection={chat.rejection}
             onSend={lobby.sendChat}
             nameOf={lobby.nameOf}
+            slashCommands={chatCommands}
           />
         </div>
       )}

@@ -46,14 +46,16 @@ export function botMentionPrefix(
 const isAsciiSpace = (code: number): boolean =>
   code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0b || code === 0x0c || code === 0x0d
 
-// A slash command the hub answers in room chat. `accepts` mirrors the
-// hub's grammar for the text after the command, so a highlight never
-// promises an answer the hub won't give.
+// A slash command in room chat. `accepts` mirrors the grammar for the
+// text after the command, so a highlight never promises an answer the
+// hub won't give. One with `run` is this device's: the composer runs it
+// with the trimmed arguments and never sends it to the room.
 export interface SlashCommand {
   name: string
   usage: string
   description: string
   accepts: (args: string) => boolean
+  run?: (args: string) => void
 }
 
 const WORDCHAIN_WORD = /^[A-Za-z]{3,8}$/
@@ -87,6 +89,19 @@ export function slashCommand(
     const rest = text.slice(command.length)
     if (rest.length === 0 || !isAsciiSpace(rest.charCodeAt(0))) continue
     if (spec.accepts(rest)) return { command, rest, spec }
+  }
+  return null
+}
+
+// The command with `run` that `text` starts with (any case), followed by
+// ASCII whitespace or nothing, and the text after it: whatever its
+// arguments, such a draft is never chat.
+export function localCommand(text: string, commands: SlashCommand[]): { spec: SlashCommand; rest: string } | null {
+  for (const spec of commands) {
+    if (!spec.run) continue
+    if (text.slice(0, spec.name.length + 1).toLowerCase() !== `/${spec.name}`) continue
+    const rest = text.slice(spec.name.length + 1)
+    if (rest.length === 0 || isAsciiSpace(rest.charCodeAt(0))) return { spec, rest }
   }
   return null
 }

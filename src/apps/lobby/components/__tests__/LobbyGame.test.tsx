@@ -11,6 +11,7 @@ import type { GoView } from '@/apps/go/wire'
 import type { SpadesView } from '@/apps/spades/wire'
 import type { WordchainView } from '@/apps/wordchains/wire'
 import type { GameState } from '@/types/golf'
+import { SLASH_COMMANDS, type SlashCommand } from '@/types/roomChat'
 import type { CommandRegistry } from '@/utils/commandRegistry'
 import { COMMAND_HOTKEY } from '@/utils/hotkeys'
 
@@ -94,9 +95,11 @@ vi.mock('@/apps/rummy/components/RummyTable', () => ({
 }))
 const openChat = vi.fn()
 const askBot = vi.fn()
+let chatCommands: SlashCommand[] | undefined
 vi.mock('../RoomChat', () => ({
-  default: function Chat({ ref }: { ref?: Ref<{ open: () => void; askBot: () => void }> }) {
+  default: function Chat({ ref, slashCommands }: { ref?: Ref<{ open: () => void; askBot: () => void }>; slashCommands?: SlashCommand[] }) {
     useImperativeHandle(ref, () => ({ open: openChat, askBot }))
+    chatCommands = slashCommands
     return <div>chat</div>
   }
 }))
@@ -186,6 +189,15 @@ describe('LobbyGame', () => {
     state.room = null
     rerender(<LobbyGame />)
     expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  // `/name` in chat sets the same name the panel's form does.
+  it("chat offers the hub's commands and /name, which sets the display name", () => {
+    state.room = { roomId: 'R1', players: [], games: [] }
+    render(<LobbyGame />)
+    expect(chatCommands?.map(spec => spec.name)).toEqual([...SLASH_COMMANDS.map(spec => spec.name), 'name'])
+    chatCommands?.find(spec => spec.name === 'name')?.run?.('Ann')
+    expect(state.setDisplayName).toHaveBeenCalledWith('Ann')
   })
 
   // The quick race's pool has no chat (MoonBase#1736): the hub refuses it.
