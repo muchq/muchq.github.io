@@ -405,6 +405,9 @@ describe('HubStream', () => {
     expect(callbacks.onRoom).toHaveBeenCalledWith(room)
     ws.receive('roomLeft', { roomId: 'ROOM01' })
     expect(callbacks.onRoomLeft).toHaveBeenCalledWith('ROOM01')
+    // A repeated leave's acknowledgement names no room (MoonBase#1802).
+    ws.receive('roomLeft', { roomId: '' })
+    expect(callbacks.onRoomLeft).toHaveBeenLastCalledWith('')
     const message = { messageId: 7, playerId: 'bob', text: 'nice', sentAtUnixMillis: 1 }
     ws.receive('roomChat', message)
     expect(callbacks.onChat).toHaveBeenCalledWith(message)

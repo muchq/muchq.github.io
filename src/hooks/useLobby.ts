@@ -386,7 +386,11 @@ export const useLobby = ({
     [enterWorld, navigate, resetChat, sitAtPendingTable]
   )
 
-  const handleRoomLeft = useCallback(() => {
+  const handleRoomLeft = useCallback((roomId: string) => {
+    // The hub acknowledges every leaveRoom (MoonBase#1802). One naming no
+    // room, for a page already outside one, is a repeated leave: mid-switch,
+    // acting on it would join the linked room twice.
+    if (roomId === '' && roomIdRef.current === null) return
     setRoomLink(null)
     roomIdRef.current = null
     setRoom(null)
