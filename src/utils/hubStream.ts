@@ -115,6 +115,7 @@ export interface HubSessionReady {
 type HubFrame =
   | { event: 'sessionReady'; payload: HubSessionReady }
   | { event: 'roomState'; payload: HubRoom }
+  // Acknowledges every leaveRoom; roomId is empty if the session was already outside a room.
   | { event: 'roomLeft'; payload: { roomId: string } }
   | { event: 'roomChat'; payload: ChatMessage }
   | { event: 'roomChatHistory'; payload: { messages: ChatMessage[] } }

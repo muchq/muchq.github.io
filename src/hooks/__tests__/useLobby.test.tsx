@@ -827,6 +827,52 @@ describe('useLobby', () => {
     expect(ws.sentFrames().filter(frame => frame.event === 'leaveRoom')).toHaveLength(1)
   })
 
+  // The hub acknowledges every leaveRoom, naming no room when the session was
+  // already outside one (MoonBase#1802).
+  it("a repeated leave's empty acknowledgement leaves the plaza as it was", async () => {
+    const { result, ws, pathname } = await open()
+    act(() => ws.receive('roomState', roomState('R1')))
+    act(() => {
+      result.current.leaveRoom()
+      result.current.leaveRoom()
+    })
+    act(() => ws.receive('roomLeft', { roomId: 'R1' }))
+    expect(lobbyFrames(ws)).toHaveLength(3)
+    act(() => ws.receive('roomLeft', { roomId: '' }))
+    expect(pathname()).toBe('/games')
+    expect(result.current.room).toBeNull()
+    expect(result.current.notice).toBe('')
+    expect(result.current.chat.rejection).toBeNull()
+    expect(lobbyFrames(ws)).toHaveLength(3)
+  })
+
+  // The control: the hub's word that the session is in no room still clears
+  // a room this page was showing.
+  it('an empty acknowledgement clears a room the page still shows', async () => {
+    const { result, ws, pathname } = await open()
+    act(() => ws.receive('roomState', roomState('R1')))
+    act(() => ws.receive('roomLeft', { roomId: '' }))
+    expect(result.current.room).toBeNull()
+    expect(pathname()).toBe('/games')
+    expect(lobbyFrames(ws)).toHaveLength(3)
+  })
+
+  it("an empty acknowledgement during a room link's switch joins the linked room once", async () => {
+    const { result, ws, pathname } = await seatedInR1WithLinkToR2()
+    act(() => result.current.followRoomLink())
+    // A Leave pressed while the switch is under way.
+    act(() => result.current.leaveRoom())
+    act(() => ws.receive('chess', { update: { gameLeft: { gameId: 'C1' } } }))
+    act(() => ws.receive('roomLeft', { roomId: 'R1' }))
+    act(() => ws.receive('roomLeft', { roomId: '' }))
+    expect(ws.sentFrames().filter(frame => frame.event === 'joinRoom')).toEqual([
+      { event: 'joinRoom', payload: { roomId: 'R2' } }
+    ])
+    act(() => ws.receive('roomState', roomState('R2')))
+    expect(result.current.room?.roomId).toBe('R2')
+    expect(pathname()).toBe('/games/room/R2')
+  })
+
   it('a room link goes with the room it was offered in', async () => {
     const { result, ws } = await seatedInR1WithLinkToR2()
     act(() => ws.receive('roomLeft', { roomId: 'R1' }))
