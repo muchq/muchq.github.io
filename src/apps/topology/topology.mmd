@@ -6,6 +6,10 @@ flowchart LR
     tty1_uk["tty1.uk"]
   end
 
+  subgraph ios["iOS apps"]
+    wordchains_ios["Word Chains"]
+  end
+
   subgraph ingress["Host ingress"]
     api_muchq["api.muchq.com"]
     i_iili_uk["i.iili.uk"]
@@ -79,6 +83,8 @@ flowchart LR
   ui_stats -->|http| api_muchq
   ui_deja -->|http| api_muchq
   ui_metrics -->|http| api_muchq
+
+  wordchains_ios -->|http| api_muchq
 
   iili_uk -->|http| api_muchq
   iili_uk -->|http| i_iili_uk
