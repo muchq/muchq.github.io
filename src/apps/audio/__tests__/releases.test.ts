@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchReleases } from '../releases'
-import { release, serveReleases } from './fakeReleases'
+import { installerRelease, release, serveReleases } from './fakeReleases'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -18,6 +18,21 @@ describe('fetchReleases', () => {
       checksumUrl: 'https://github.com/muchq/MoonBase/releases/download/moono-v1.0.0/Moono-1.0.0.pkg.sha256',
       size: 6918676,
     })
+  })
+
+  it('reads the installer app, which comes as a .zip', async () => {
+    serveReleases([[installerRelease(), release('moono-v1.0.0')]])
+    const found = await fetchReleases(['installer_mac', 'moono'])
+    const url = 'https://github.com/muchq/MoonBase/releases/download/installer_mac-v1.0.0/MuchQ-Installer-1.0.0.zip'
+    expect(found.get('installer_mac')).toMatchObject({ downloadUrl: url, checksumUrl: `${url}.sha256`, size: 2611074 })
+    expect(found.get('moono')?.downloadUrl).toMatch(/Moono-1\.0\.0\.pkg$/)
+  })
+
+  it.each(['Moono-1.0.1-linux-x86_64.tar.gz', 'Moono-1.0.1.zip'])('offers the package of a release that also has %s', async name => {
+    const moono = release('moono-v1.0.1')
+    const other = { name, size: 1, browser_download_url: 'https://github.com/other' }
+    serveReleases([[{ ...moono, assets: [other, ...moono.assets] }]])
+    expect((await fetchReleases(['moono'])).get('moono')?.downloadUrl).toMatch(/Moono-1\.0\.1\.pkg$/)
   })
 
   it('offers the newest version by number, not by order or spelling', async () => {

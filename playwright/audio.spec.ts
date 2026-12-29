@@ -5,12 +5,16 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish'].map(id => ({
+      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
         html_url: `https://github.com/muchq/MoonBase/releases/tag/${id}-v1.0.0`,
-        assets: [{ name: `${id}-1.0.0.pkg`, size: 6918676, browser_download_url: `https://github.com/dl/${id}.pkg` }],
+        assets: ['', '.sha256'].map(end => ({
+          name: `${id}-1.0.0.${id === 'installer_mac' ? 'zip' : 'pkg'}${end}`,
+          size: 6918676,
+          browser_download_url: `https://github.com/dl/${id}${end}`,
+        })),
       })),
     })
   })
@@ -24,7 +28,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(8)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
@@ -39,13 +43,21 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       }
     })
 
+    test('the installer can be downloaded without scrolling', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      const button = page.getByRole('link', { name: 'Download MuchQ Installer' })
+      await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac')
+      await expect(button).toBeInViewport({ ratio: 1 })
+    })
+
     test('the nav leads there', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/iili')
       if (name === 'a phone') await page.getByRole('button', { name: 'Toggle mobile menu' }).click()
       const group = page.getByText('Yep')
       await (name === 'a phone' ? group.click() : group.hover())
-      await page.getByRole('link', { name: 'Audio' }).click()
+      await page.getByRole('link', { name: 'Beeps' }).click()
       await expect(page).toHaveURL(/\/audio$/)
       await expect(page.getByRole('heading', { name: 'Audio plug-ins' })).toBeVisible()
     })
@@ -55,12 +67,12 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       const held = new Promise<void>(resolve => (arrive = resolve))
       await serveReleases(page, held)
       await page.goto('/audio')
-      const heights = () => page.getByRole('article').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
+      const heights = () => page.locator('main > *').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
       await expect(page.getByRole('article')).toHaveCount(7)
       await page.evaluate(() => document.fonts.ready)
       const before = await heights()
       arrive()
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(8)
       expect(await heights()).toEqual(before)
     })
 
