@@ -1,0 +1,129 @@
+/* A dark room, so the editors are the colour on the page. */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #14121d;
+  color: #d9d5e6;
+  padding: 60px 1.25rem 4rem;
+  line-height: 1.6;
+}
+
+.content {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.page h1,
+.page h2 {
+  color: #fff;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+.header {
+  max-width: 38rem;
+  padding: clamp(2rem, 7vh, 4rem) 0;
+}
+
+.header h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.2rem, 7vw, 3.4rem);
+}
+
+.header p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.entry {
+  display: grid;
+  gap: 1.25rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid #343044;
+  /* Clears the fixed nav when a link lands here. */
+  scroll-margin-top: 60px;
+}
+
+.picture {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.words h2 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.words p {
+  margin: 0.75rem 0;
+}
+
+.words .kind {
+  margin: 0 0 0.25rem;
+  color: #b3a6e8;
+  font-size: 0.9rem;
+}
+
+.download {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: 8px;
+  background: #cbbcff;
+  color: #14121d;
+  text-decoration: none;
+}
+
+.download:hover {
+  background: #e0d7ff;
+}
+
+.content a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.words .meta,
+.links {
+  color: #a9a3bb;
+  font-size: 0.9rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.links a,
+.help a {
+  color: #cbbcff;
+}
+
+.help {
+  max-width: 38rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid #343044;
+}
+
+.help h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+}
+
+.help p {
+  margin: 0 0 1.75rem;
+}
+
+.help code {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 860px) {
+  .entry {
+    grid-template-columns: 3fr 2fr;
+    gap: 2.5rem;
+    align-items: center;
+  }
+}

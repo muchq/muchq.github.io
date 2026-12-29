@@ -1,0 +1,116 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Link, MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '@/App'
+import { release, serveReleases } from './fakeReleases'
+
+const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka']
+
+const open = (path = '/audio') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>
+  )
+const entry = (name: string) => within(screen.getByRole('article', { name }))
+
+const scrollIntoView = vi.fn()
+beforeEach(() => {
+  scrollIntoView.mockClear()
+  Element.prototype.scrollIntoView = scrollIntoView
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const PACKAGE = (name: string, version = '1.0.0') =>
+  `https://github.com/muchq/MoonBase/releases/download/${name.toLowerCase()}-v${version}/${name}-${version}.pkg`
+const ON_GITHUB = (name: string) => `https://github.com/muchq/MoonBase/releases?q=${name.toLowerCase()}`
+const download = (name: string) => entry(name).getByRole('link', { name: `Download ${name}` })
+
+describe('AudioPage', () => {
+  it('shows each plug-in with a picture, its source and its download', async () => {
+    serveReleases([NAMES.map(name => release(`${name.toLowerCase()}-v1.0.0`))])
+    open()
+    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length)
+    for (const name of NAMES) {
+      await waitFor(() => expect(download(name)).toHaveAttribute('href', PACKAGE(name)))
+      expect(entry(name).getByRole('img', { name: new RegExp(name) })).toBeInTheDocument()
+      expect(entry(name).getByRole('link', { name: `${name} source` })).toHaveAttribute(
+        'href',
+        `https://github.com/muchq/MoonBase/tree/main/domains/media/apps/${name.toLowerCase()}`
+      )
+    }
+  })
+
+  it('says which version, when, how big, and that a beta is a beta', async () => {
+    serveReleases([[release('moono-v1.0.0', { prerelease: true }), release('quokka-v1.2.0')]])
+    open()
+    const beta = await entry('Moono').findByText(/1\.0\.0/)
+    expect(beta).toHaveTextContent(/^1\.0\.0 beta · .*2026.* · 6\.9 MB$/)
+    expect(entry('Quokka').getByText(/1\.2\.0/)).not.toHaveTextContent('beta')
+    expect(entry('Moono').getByRole('link', { name: 'Moono checksum' })).toHaveAttribute(
+      'href',
+      `${PACKAGE('Moono')}.sha256`
+    )
+    expect(entry('Moono').getByRole('link', { name: 'Moono release notes' })).toHaveAttribute(
+      'href',
+      'https://github.com/muchq/MoonBase/releases/tag/moono-v1.0.0'
+    )
+  })
+
+  it('sends a plug-in with no release to GitHub, beside one that has a package', async () => {
+    serveReleases([[release('moono-v1.0.0')]])
+    open()
+    await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+    expect(download('Trucks')).toHaveAttribute('href', ON_GITHUB('Trucks'))
+    expect(entry('Trucks').queryByRole('link', { name: /checksum|release notes/ })).toBeNull()
+  })
+
+  it('still shows the catalog when the release list is unavailable', async () => {
+    const fetch = serveReleases(['rate limited'])
+    open()
+    await act(async () => {
+      await fetch.mock.results[0].value
+    })
+    for (const name of NAMES) expect(download(name)).toHaveAttribute('href', ON_GITHUB(name))
+  })
+
+  it('keeps the same download link, and focus on it, when the package is found', async () => {
+    serveReleases([[release('moono-v1.0.0')]])
+    open()
+    download('Moono').focus()
+    await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+    expect(download('Moono')).toHaveFocus()
+  })
+
+  it('offers what the first page had while a later one is still loading', async () => {
+    const page = [release('moono-v1.0.0', { prerelease: true }), ...Array.from({ length: 99 }, () => ({}))]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(Response.json(page)).mockReturnValue(new Promise(() => {}))
+    )
+    open()
+    await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+  })
+
+  it('scrolls again when the address names another plug-in', async () => {
+    serveReleases([])
+    render(
+      <MemoryRouter initialEntries={['/audio#moono']}>
+        <Link to="/audio#trucks">to Trucks</Link>
+        <App />
+      </MemoryRouter>
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'to Trucks' }))
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('article', { name: 'Trucks' }))
+  })
+
+  it('scrolls to the plug-in a link names, and nowhere without one', () => {
+    serveReleases([])
+    open('/audio#quokka')
+    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('article', { name: 'Quokka' })])
+    scrollIntoView.mockClear()
+    open('/audio#nothing')
+    open('/audio')
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+})

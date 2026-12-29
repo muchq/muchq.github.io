@@ -37,6 +37,7 @@ const MENU: MenuGroup[] = [
       { label: 'Posterize', to: '/posterize' },
       { label: 'Wordchains', to: '/wordchains' },
       { label: 'iili', to: '/iili' },
+      { label: 'Audio', to: '/audio' },
     ],
   },
   {
