@@ -4,6 +4,9 @@ const PER_PAGE = 100
 // GitHub allows an anonymous visitor 60 requests an hour.
 const MAX_PAGES = 5
 
+export type System = 'mac' | 'linux'
+
+/** One system's file, and the release it came from. */
 export interface Release {
   version: string
   beta: boolean
@@ -13,6 +16,9 @@ export interface Release {
   checksumUrl?: string
   size: number
 }
+
+export type SystemReleases = Partial<Record<System, Release>>
+export type Releases = Map<string, SystemReleases>
 
 interface GitHubAsset {
   name: string
@@ -35,23 +41,26 @@ const byVersion = new Intl.Collator('en', { numeric: true })
 const isBetter = (a: Release, b: Release | undefined) =>
   !b || (a.beta === b.beta ? byVersion.compare(a.version, b.version) > 0 : b.beta)
 
-const parse = (release: GitHubRelease): [string, Release] | null => {
-  const tag = TAG.exec(release?.tag_name ?? '')
-  const ending = (end: string) => release?.assets?.find(a => a.name.endsWith(end))
-  const download = ending('.pkg') ?? ending('.zip')
-  if (!tag || !download) return null
-  return [
-    tag[1],
-    {
-      version: tag[2],
-      beta: release.prerelease,
-      publishedAt: release.published_at,
-      notesUrl: release.html_url,
-      downloadUrl: download.browser_download_url,
-      checksumUrl: release.assets.find(a => a.name === `${download.name}.sha256`)?.browser_download_url,
-      size: download.size,
-    },
-  ]
+/** Each system's file name ends in the first of these a release has. */
+const ENDINGS: Record<System, string[]> = {
+  mac: ['.pkg', '.zip'],
+  linux: ['-linux-x86_64.tar.gz'],
+}
+
+const parse = (release: GitHubRelease, version: string, system: System): Release | null => {
+  const download = ENDINGS[system]
+    .map(end => release.assets?.find(a => a.name.endsWith(end)))
+    .find(asset => asset)
+  if (!download) return null
+  return {
+    version,
+    beta: release.prerelease,
+    publishedAt: release.published_at,
+    notesUrl: release.html_url,
+    downloadUrl: download.browser_download_url,
+    checksumUrl: release.assets.find(a => a.name === `${download.name}.sha256`)?.browser_download_url,
+    size: download.size,
+  }
 }
 
 const fetchPage = async (page: number): Promise<GitHubRelease[]> => {
@@ -65,25 +74,31 @@ const fetchPage = async (page: number): Promise<GitHubRelease[]> => {
 }
 
 /**
- * The release to offer for each plug-in or app: its newest stable one, or its
- * newest beta if none is stable. One with no release it could find is absent.
+ * The release to offer each system, for each plug-in or app in `wanted`: the
+ * newest stable one with a file for it, or the newest beta if none is stable.
+ * One it couldn't find is absent.
  * `onPage` gets what is known so far after each page of the list.
  */
 export async function fetchReleases(
-  ids: string[],
-  onPage?: (soFar: Map<string, Release>) => void
-): Promise<Map<string, Release>> {
-  const best = new Map<string, Release>()
+  wanted: Record<string, System[]>,
+  onPage?: (soFar: Releases) => void
+): Promise<Releases> {
+  const best: Releases = new Map()
   for (let page = 1; page <= MAX_PAGES; page++) {
     const releases = await fetchPage(page)
     for (const entry of releases) {
-      const parsed = parse(entry)
-      if (!parsed) continue
-      const [id, release] = parsed
-      if (ids.includes(id) && isBetter(release, best.get(id))) best.set(id, release)
+      const [, id = '', version = ''] = TAG.exec(entry?.tag_name ?? '') ?? []
+      for (const system of wanted[id] ?? []) {
+        const release = parse(entry, version, system)
+        const known = best.get(id)
+        if (release && isBetter(release, known?.[system])) best.set(id, { ...known, [system]: release })
+      }
     }
     onPage?.(new Map(best))
-    if (releases.length < PER_PAGE || ids.every(id => best.get(id)?.beta === false)) break
+    const settled = Object.entries(wanted).every(([id, systems]) =>
+      systems.every(system => best.get(id)?.[system]?.beta === false)
+    )
+    if (releases.length < PER_PAGE || settled) break
   }
   return best
 }
