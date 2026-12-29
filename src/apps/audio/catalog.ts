@@ -67,7 +67,7 @@ export const PLUGINS: Plugin[] = [
     name: 'Squish',
     kind: 'Compressor',
     description:
-      'Evens out a voice, a bass or a whole mix, and with a sidechain, ducks one track for another. The jelly sits on the curve and is squashed as the sound is.',
-    image: { src: squish, width: 1280, height: 741, alt: 'Squish’s editor, with a jelly squashed on a curve' },
+      'Evens out a voice, a bass or a whole mix, and with a sidechain, ducks one track for another. The moon sits on the curve and is squashed as the sound is.',
+    image: { src: squish, width: 1280, height: 741, alt: 'Squish’s editor, with a moon squashed on a curve' },
   },
 ]
