@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
-import { release, serveReleases } from './fakeReleases'
+import { installerRelease, release, serveReleases } from './fakeReleases'
 
 const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka']
 
@@ -26,7 +26,39 @@ const PACKAGE = (name: string, version = '1.0.0') =>
 const ON_GITHUB = (name: string) => `https://github.com/muchq/MoonBase/releases?q=${name.toLowerCase()}`
 const download = (name: string) => entry(name).getByRole('link', { name: `Download ${name}` })
 
+const installer = () => within(screen.getByRole('region', { name: 'MuchQ Installer' }))
+const installerDownload = () => installer().getByRole('link', { name: 'Download MuchQ Installer' })
+const APP = 'https://github.com/muchq/MoonBase/releases/download/installer_mac-v1.0.0/MuchQ-Installer-1.0.0.zip'
+
 describe('AudioPage', () => {
+  it('offers the installer first, as a beta until it is promoted', async () => {
+    serveReleases([[installerRelease('1.0.0', { prerelease: true }), release('moono-v1.0.0')]])
+    open()
+    expect(await installer().findByText(/1\.0\.0/)).toHaveTextContent(/^1\.0\.0 beta · .*2026.* · 2\.6 MB$/)
+    expect(installerDownload()).toHaveAttribute('href', APP)
+    expect(installer().getByRole('link', { name: 'MuchQ Installer checksum' })).toHaveAttribute('href', `${APP}.sha256`)
+    expect(installer().getByRole('link', { name: 'MuchQ Installer release notes' })).toHaveAttribute(
+      'href',
+      'https://github.com/muchq/MoonBase/releases/tag/installer_mac-v1.0.0'
+    )
+    expect(screen.getAllByRole('link', { name: /^Download/ })[0]).toBe(installerDownload())
+    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length)
+  })
+
+  it('offers a stable installer over a newer beta', async () => {
+    serveReleases([[installerRelease('1.1.0', { prerelease: true }), installerRelease()]])
+    open()
+    expect(await installer().findByText(/1\.0\.0/)).not.toHaveTextContent('beta')
+    expect(installerDownload()).toHaveAttribute('href', APP)
+  })
+
+  it('sends the installer to GitHub when it has no release', async () => {
+    serveReleases([[release('moono-v1.0.0')]])
+    open()
+    await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+    expect(installerDownload()).toHaveAttribute('href', ON_GITHUB('installer_mac'))
+  })
+
   it('shows each plug-in with a picture, its source and its download', async () => {
     serveReleases([NAMES.map(name => release(`${name.toLowerCase()}-v1.0.0`))])
     open()
@@ -72,6 +104,7 @@ describe('AudioPage', () => {
       await fetch.mock.results[0].value
     })
     for (const name of NAMES) expect(download(name)).toHaveAttribute('href', ON_GITHUB(name))
+    expect(installerDownload()).toHaveAttribute('href', ON_GITHUB('installer_mac'))
   })
 
   it('keeps the same download link, and focus on it, when the package is found', async () => {

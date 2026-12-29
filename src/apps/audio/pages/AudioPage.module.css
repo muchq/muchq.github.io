@@ -22,7 +22,7 @@
 
 .header {
   max-width: 38rem;
-  padding: clamp(2rem, 7vh, 4rem) 0;
+  padding: clamp(2rem, 7vh, 4rem) 0 2rem;
 }
 
 .header h1 {
@@ -33,6 +33,11 @@
 .header p {
   margin: 0;
   font-size: 1.1rem;
+}
+
+.installer {
+  max-width: 38rem;
+  padding-bottom: 2.5rem;
 }
 
 .entry {
@@ -65,14 +70,24 @@
   font-size: 0.9rem;
 }
 
-.download {
+.download,
+.package {
   display: inline-block;
   margin-top: 0.5rem;
   padding: 0.7rem 1.4rem;
+  border: 1px solid #cbbcff;
   border-radius: 8px;
+  color: #cbbcff;
+  text-decoration: none;
+}
+
+.package:hover {
+  background: #2a2539;
+}
+
+.download {
   background: #cbbcff;
   color: #14121d;
-  text-decoration: none;
 }
 
 .download:hover {

@@ -19,6 +19,20 @@ export const release = (tag: string, over: Record<string, unknown> = {}) => {
   }
 }
 
+/** The installer app's release, which has a .zip where a plug-in has a .pkg. */
+export const installerRelease = (version = '1.0.0', over: Record<string, unknown> = {}) => {
+  const tag = `installer_mac-v${version}`
+  const zip = `MuchQ-Installer-${version}.zip`
+  const url = `https://github.com/muchq/MoonBase/releases/download/${tag}/${zip}`
+  return release(tag, {
+    assets: [
+      { name: `${zip}.sha256`, size: 92, browser_download_url: `${url}.sha256` },
+      { name: zip, size: 2611074, browser_download_url: url },
+    ],
+    ...over,
+  })
+}
+
 /** Serves each entry as one full-size page of MoonBase's list; a string is a refusal. */
 export const serveReleases = (pages: Array<unknown[] | string>) => {
   const fetch = vi.fn(async (input: string) => {

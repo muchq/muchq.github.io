@@ -4,7 +4,7 @@ const PER_PAGE = 100
 // GitHub allows an anonymous visitor 60 requests an hour.
 const MAX_PAGES = 5
 
-export interface PluginRelease {
+export interface Release {
   version: string
   beta: boolean
   publishedAt: string
@@ -32,13 +32,13 @@ const TAG = /^(.+)-v(\d+\.\d+\.\d+)$/
 
 const byVersion = new Intl.Collator('en', { numeric: true })
 
-const isBetter = (a: PluginRelease, b: PluginRelease | undefined) =>
+const isBetter = (a: Release, b: Release | undefined) =>
   !b || (a.beta === b.beta ? byVersion.compare(a.version, b.version) > 0 : b.beta)
 
-const parse = (release: GitHubRelease): [string, PluginRelease] | null => {
+const parse = (release: GitHubRelease): [string, Release] | null => {
   const tag = TAG.exec(release?.tag_name ?? '')
-  const pkg = release?.assets?.find(a => a.name.endsWith('.pkg'))
-  if (!tag || !pkg) return null
+  const download = release?.assets?.find(a => /\.(pkg|zip)$/.test(a.name))
+  if (!tag || !download) return null
   return [
     tag[1],
     {
@@ -46,9 +46,9 @@ const parse = (release: GitHubRelease): [string, PluginRelease] | null => {
       beta: release.prerelease,
       publishedAt: release.published_at,
       notesUrl: release.html_url,
-      downloadUrl: pkg.browser_download_url,
-      checksumUrl: release.assets.find(a => a.name === `${pkg.name}.sha256`)?.browser_download_url,
-      size: pkg.size,
+      downloadUrl: download.browser_download_url,
+      checksumUrl: release.assets.find(a => a.name === `${download.name}.sha256`)?.browser_download_url,
+      size: download.size,
     },
   ]
 }
@@ -64,15 +64,15 @@ const fetchPage = async (page: number): Promise<GitHubRelease[]> => {
 }
 
 /**
- * The release to offer for each plug-in: its newest stable one, or its newest
- * beta if none is stable. A plug-in it couldn't find one for is absent.
+ * The release to offer for each plug-in or app: its newest stable one, or its
+ * newest beta if none is stable. One with no release it could find is absent.
  * `onPage` gets what is known so far after each page of the list.
  */
 export async function fetchReleases(
   ids: string[],
-  onPage?: (soFar: Map<string, PluginRelease>) => void
-): Promise<Map<string, PluginRelease>> {
-  const best = new Map<string, PluginRelease>()
+  onPage?: (soFar: Map<string, Release>) => void
+): Promise<Map<string, Release>> {
+  const best = new Map<string, Release>()
   for (let page = 1; page <= MAX_PAGES; page++) {
     const releases = await fetchPage(page)
     for (const entry of releases) {
