@@ -10,16 +10,43 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
         html_url: `https://github.com/muchq/MoonBase/releases/tag/${id}-v1.0.0`,
-        assets: ['', '.sha256'].map(end => ({
-          name: `${id}-1.0.0.${id === 'installer_mac' ? 'zip' : 'pkg'}${end}`,
-          size: 6918676,
-          browser_download_url: `https://github.com/dl/${id}${end}`,
-        })),
+        assets: (id === 'installer_mac' ? ['.zip'] : ['.pkg', '-linux-x86_64.tar.gz'])
+          .flatMap(file => [file, `${file}.sha256`])
+          .map(end => ({
+            name: `${id}-1.0.0${end}`,
+            size: 6918676,
+            browser_download_url: `https://github.com/dl/${id}${end}`,
+          })),
       })),
     })
   })
 
+const expectStill = async (page: Page) => {
+  let arrive = () => {}
+  const held = new Promise<void>(resolve => (arrive = resolve))
+  await serveReleases(page, held)
+  await page.goto('/audio')
+  const places = () =>
+    page.locator('main > *, main ul, main a[aria-label$=" source"]').evaluateAll(all =>
+      all.map(e => {
+        const { x, y, height } = e.getBoundingClientRect()
+        return [x, y, height].map(Math.round)
+      })
+    )
+  await expect(page.getByRole('article')).toHaveCount(6)
+  await page.evaluate(() => document.fonts.ready)
+  const before = await places()
+  arrive()
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(13)
+  expect(await places()).toEqual(before)
+}
+
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13']
+
+test('nothing moves on a small phone when the releases arrive', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expectStill(page)
+})
 
 for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
   test.describe(`on ${name}`, () => {
@@ -28,7 +55,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(13)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
@@ -47,7 +74,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       await serveReleases(page)
       await page.goto('/audio')
       const button = page.getByRole('link', { name: 'Download MuchQ Installer' })
-      await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac')
+      await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac.zip')
       await expect(button).toBeInViewport({ ratio: 1 })
     })
 
@@ -63,17 +90,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     })
 
     test('nothing moves when the releases arrive', async ({ page }) => {
-      let arrive = () => {}
-      const held = new Promise<void>(resolve => (arrive = resolve))
-      await serveReleases(page, held)
-      await page.goto('/audio')
-      const heights = () => page.locator('main > *').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
-      await expect(page.getByRole('article')).toHaveCount(6)
-      await page.evaluate(() => document.fonts.ready)
-      const before = await heights()
-      arrive()
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
-      expect(await heights()).toEqual(before)
+      await expectStill(page)
     })
 
     test('the focus ring here leaves the nav its own', async ({ page }) => {
@@ -89,7 +106,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       await serveReleases(page)
       await page.goto('/audio#trucks')
       const trucks = page.getByRole('article', { name: 'Trucks' })
-      await expect(trucks.getByText('1.0.0 beta')).toBeAttached()
+      await expect(trucks.getByText('1.0.0 beta').first()).toBeAttached()
       const nav = (await page.getByRole('navigation').boundingBox())!
       await expect.poll(async () => (await trucks.boundingBox())!.y).toBeGreaterThanOrEqual(nav.height - 2)
       expect((await trucks.boundingBox())!.y).toBeLessThan(nav.height + 80)

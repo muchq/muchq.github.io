@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
-import { installerRelease, release, serveReleases } from './fakeReleases'
+import { installerRelease, release, serveReleases, withLinux } from './fakeReleases'
 
 const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka']
 
@@ -24,7 +24,9 @@ afterEach(() => vi.unstubAllGlobals())
 const PACKAGE = (name: string, version = '1.0.0') =>
   `https://github.com/muchq/MoonBase/releases/download/${name.toLowerCase()}-v${version}/${name}-${version}.pkg`
 const ON_GITHUB = (name: string) => `https://github.com/muchq/MoonBase/releases?q=%22${name}%22`
-const download = (name: string) => entry(name).getByRole('link', { name: `Download ${name}` })
+const LINUX = (name: string, version = '1.0.1') => PACKAGE(name, version).replace(/\.pkg$/, '-linux-x86_64.tar.gz')
+const download = (name: string, system = 'Mac') =>
+  entry(name).getByRole('link', { name: `Download ${name} for ${system}` })
 
 const installer = () => within(screen.getByRole('region', { name: 'MuchQ Installer' }))
 const installerDownload = () => installer().getByRole('link', { name: 'Download MuchQ Installer' })
@@ -63,7 +65,7 @@ describe('AudioPage', () => {
     expect(installerDownload()).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20Installer%22')
   })
 
-  it.each(['Installing', 'Removing'])('explains %s with the app and then without, each up to the restart', heading => {
+  it.each(['Installing on a Mac', 'Removing on a Mac'])('explains %s with the app and then without, each up to the restart', heading => {
     serveReleases([])
     open()
     const withApp = screen.getByRole('heading', { name: heading }).nextElementSibling!
@@ -87,17 +89,64 @@ describe('AudioPage', () => {
     }
   })
 
+  it('offers each system its own release, described apart', async () => {
+    serveReleases([[withLinux(release('moono-v1.0.1', { prerelease: true })), release('moono-v1.0.0')]])
+    open()
+    await waitFor(() => expect(download('Moono', 'Linux')).toHaveAttribute('href', LINUX('Moono')))
+    expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono'))
+    expect(entry('Moono').getByText(/^1\.0\.1 beta · .* · 4\.0 MB$/)).toBeInTheDocument()
+    expect(entry('Moono').getByText(/^1\.0\.0 · .* · 6\.9 MB$/)).toBeInTheDocument()
+    expect(entry('Moono').getByRole('link', { name: 'Moono for Linux checksum' })).toHaveAttribute(
+      'href',
+      `${LINUX('Moono')}.sha256`
+    )
+    expect(entry('Moono').getByRole('link', { name: 'Moono for Linux release notes' })).toHaveAttribute(
+      'href',
+      'https://github.com/muchq/MoonBase/releases/tag/moono-v1.0.1'
+    )
+  })
+
+  it('sends Linux to GitHub while a plug-in has only a Mac package', async () => {
+    serveReleases([[release('moono-v1.0.0')]])
+    open()
+    await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+    expect(download('Moono', 'Linux')).toHaveAttribute('href', ON_GITHUB('Moono'))
+    expect(entry('Moono').getByRole('link', { name: 'Moono for Mac checksum' })).toBeInTheDocument()
+    expect(entry('Moono').queryByRole('link', { name: /for Linux (checksum|release notes)/ })).toBeNull()
+  })
+
+  it('needs one page of the list once everything on it is stable', async () => {
+    const page = [installerRelease(), ...NAMES.map(name => withLinux(release(`${name.toLowerCase()}-v1.0.1`)))]
+    const fetch = serveReleases([[...page, ...Array.from({ length: 93 }, () => ({}))], []])
+    open()
+    await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
+    await act(async () => {})
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what each system needs, and how to install and remove there', () => {
+    serveReleases([])
+    open()
+    const main = screen.getByRole('main')
+    expect(main).toHaveTextContent(/macOS 26 or later/)
+    expect(main).toHaveTextContent(/Ubuntu 22\.04 or Debian 12/)
+    for (const heading of ['Installing on Linux', 'Removing on Linux']) {
+      expect(screen.getByRole('heading', { name: heading }).nextElementSibling).toHaveTextContent('~/.vst3')
+    }
+    expect(screen.getByText('mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3')).toBeInTheDocument()
+  })
+
   it('says which version, when, how big, and that a beta is a beta', async () => {
     serveReleases([[release('moono-v1.0.0', { prerelease: true }), release('quokka-v1.2.0')]])
     open()
     const beta = await entry('Moono').findByText(/1\.0\.0/)
     expect(beta).toHaveTextContent(/^1\.0\.0 beta · .*2026.* · 6\.9 MB$/)
     expect(entry('Quokka').getByText(/1\.2\.0/)).not.toHaveTextContent('beta')
-    expect(entry('Moono').getByRole('link', { name: 'Moono checksum' })).toHaveAttribute(
+    expect(entry('Moono').getByRole('link', { name: 'Moono for Mac checksum' })).toHaveAttribute(
       'href',
       `${PACKAGE('Moono')}.sha256`
     )
-    expect(entry('Moono').getByRole('link', { name: 'Moono release notes' })).toHaveAttribute(
+    expect(entry('Moono').getByRole('link', { name: 'Moono for Mac release notes' })).toHaveAttribute(
       'href',
       'https://github.com/muchq/MoonBase/releases/tag/moono-v1.0.0'
     )
@@ -117,7 +166,10 @@ describe('AudioPage', () => {
     await act(async () => {
       await fetch.mock.results[0].value
     })
-    for (const name of NAMES) expect(download(name)).toHaveAttribute('href', ON_GITHUB(name))
+    for (const name of NAMES) {
+      expect(download(name)).toHaveAttribute('href', ON_GITHUB(name))
+      expect(download(name, 'Linux')).toHaveAttribute('href', ON_GITHUB(name))
+    }
     expect(installerDownload()).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20Installer%22')
   })
 

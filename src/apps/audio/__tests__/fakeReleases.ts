@@ -19,6 +19,20 @@ export const release = (tag: string, over: Record<string, unknown> = {}) => {
   }
 }
 
+/** Adds a plug-in release's Linux file, which releases have had since 1.0.1. */
+export const withLinux = (mac: ReturnType<typeof release>) => {
+  const url = mac.assets[1].browser_download_url.replace(/\.pkg$/, '-linux-x86_64.tar.gz')
+  const name = url.split('/').at(-1)!
+  return {
+    ...mac,
+    assets: [
+      { name, size: 3982745, browser_download_url: url },
+      { name: `${name}.sha256`, size: 98, browser_download_url: `${url}.sha256` },
+      ...mac.assets,
+    ],
+  }
+}
+
 /** The installer app's release, which has a .zip where a plug-in has a .pkg. */
 export const installerRelease = (version = '1.0.0', over: Record<string, unknown> = {}) => {
   const tag = `installer_mac-v${version}`
