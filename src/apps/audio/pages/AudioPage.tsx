@@ -117,12 +117,6 @@ const AudioPage = () => {
         <header className={styles.header}>
           <h1>Audio plug-ins</h1>
           <p>Synths, drums and a limiter for your DAW. Free, for Mac and Linux.</p>
-          <dl className={styles.needs}>
-            <dt>Mac</dt>
-            <dd>VST3 and Audio Unit, for macOS 26 or later on Apple silicon.</dd>
-            <dt>Linux</dt>
-            <dd>VST3 on x86_64, from Ubuntu 22.04 or Debian 12 on.</dd>
-          </dl>
         </header>
         <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
           <h2 id="installer-name">MuchQ Installer</h2>
@@ -139,6 +133,13 @@ const AudioPage = () => {
           <PluginEntry key={plugin.id} plugin={plugin} releases={releases.get(plugin.id)} />
         ))}
         <section className={styles.help}>
+          <h2>What you need</h2>
+          <dl className={styles.needs}>
+            <dt>Mac</dt>
+            <dd>VST3 and Audio Unit, for macOS 26 or later on Apple silicon.</dd>
+            <dt>Linux</dt>
+            <dd>VST3 on x86_64, from Ubuntu 22.04 or Debian 12 on.</dd>
+          </dl>
           <h2>Installing on a Mac</h2>
           <p>
             Unzip MuchQ Installer, move it to your Applications folder and open it. Install the plug-ins you want, then

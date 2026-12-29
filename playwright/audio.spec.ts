@@ -78,6 +78,16 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       await expect(button).toBeInViewport({ ratio: 1 })
     })
 
+    test('what each system needs is below the fold, after the plug-ins', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      const needs = page.getByRole('heading', { name: 'What you need' })
+      const last = (await page.getByRole('article').last().boundingBox())!
+      expect((await needs.boundingBox())!.y).toBeGreaterThanOrEqual(last.y + last.height)
+      await expect(page.getByText(/macOS 26|Ubuntu 22/)).toHaveCount(2)
+      for (const need of await page.getByText(/macOS 26|Ubuntu 22/).all()) await expect(need).not.toBeInViewport()
+    })
+
     test('the nav leads there', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/iili')
