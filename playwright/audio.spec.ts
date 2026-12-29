@@ -58,11 +58,16 @@ test('every clip is a sound the browser can play', async ({ page }) => {
     const loaded = page.waitForResponse(/\.mp3/)
     await page.getByRole('button', { name, exact: true }).click()
     const sound = await (await loaded).body()
-    const { seconds, peak } = await page.evaluate(async base64 => {
+    const { start, seconds, peak } = await page.evaluate(async base64 => {
       const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
       const decoded = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.buffer)
-      return { seconds: decoded.duration, peak: decoded.getChannelData(0).reduce((a, b) => Math.max(a, Math.abs(b)), 0) }
+      const left = decoded.getChannelData(0)
+      const start = left.findIndex(v => Math.abs(v) > 0.01) / decoded.sampleRate
+      return { start, seconds: decoded.duration, peak: decoded.getChannelData(0).reduce((a, b) => Math.max(a, Math.abs(b)), 0) }
     }, sound.toString('base64'))
+    // Sound on the first sample can lose its attack as playback starts.
+    expect(start, name).toBeGreaterThan(0.1)
+    expect(start, name).toBeLessThan(0.3)
     expect(seconds, name).toBeGreaterThan(3)
     expect(seconds, name).toBeLessThan(10)
     expect(peak, name).toBeGreaterThan(0.1)

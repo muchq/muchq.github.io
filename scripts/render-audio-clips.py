@@ -23,6 +23,11 @@ RATE = 48000
 OUT = Path(__file__).parent.parent / "src/apps/audio/clips"
 LOUDNESS = -16.0  # LUFS
 PEAK = -1.5  # dBFS, with room for what MP3 adds
+# Seconds rendered before the first note, and how many of them are kept. Sound on a file's
+# first sample can lose its attack as playback starts.
+EARLY = 1.0
+KEPT = 0.15
+BITRATE = "256k"  # At 128k, MP3 smears the attack of a kick.
 
 # ---- Presets -------------------------------------------------------------------------------
 
@@ -152,11 +157,11 @@ def play(bundles, plugin, preset, bpm, beats, notes):
     messages = []
     for start, length, pitches, velocity in notes:
         for pitch in [pitches] if isinstance(pitches, int) else pitches:
-            messages.append(Message("note_on", note=pitch, velocity=velocity, time=start * 60 / bpm))
-            messages.append(Message("note_off", note=pitch, time=(start + length) * 60 / bpm))
+            messages.append(Message("note_on", note=pitch, velocity=velocity, time=EARLY + start * 60 / bpm))
+            messages.append(Message("note_off", note=pitch, time=EARLY + (start + length) * 60 / bpm))
     # A note that ends as another starts ends first.
     messages.sort(key=lambda m: (m.time, m.type == "note_on"))
-    return load(bundles, plugin, preset)(messages, duration=beats * 60 / bpm, sample_rate=RATE)
+    return load(bundles, plugin, preset)(messages, duration=EARLY + beats * 60 / bpm, sample_rate=RATE)
 
 
 # ---- The clips -----------------------------------------------------------------------------
@@ -263,6 +268,7 @@ def loudness(sound):
 
 
 def finish(sound, gain_db):
+    sound = sound[:, int((EARLY - KEPT) * RATE) :]
     sound = np.broadcast_to(sound, (2, sound.shape[1])) * 10 ** (gain_db / 20)
     fade = int(0.4 * RATE)
     return sound * np.concatenate([np.ones(sound.shape[1] - fade), np.cos(np.linspace(0, np.pi / 2, fade)) ** 2])
@@ -294,8 +300,8 @@ def main():
         path = OUT / f"{id}-{name.lower().replace(' ', '-')}.mp3"
         with tempfile.NamedTemporaryFile(suffix=".wav") as file:
             write_wave(file.name, finish(sound, gain))
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", file.name, "-map_metadata", "-1", "-fflags", "+bitexact", "-b:a", "128k", str(path)], check=True)
-        print(f"{path.name}: {sound.shape[1] / RATE:.1f} s, {path.stat().st_size // 1000} kB")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", file.name, "-map_metadata", "-1", "-fflags", "+bitexact", "-b:a", BITRATE, str(path)], check=True)
+        print(f"{path.name}: {path.stat().st_size // 1000} kB")
 
 
 main()
