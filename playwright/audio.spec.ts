@@ -45,7 +45,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       if (name === 'a phone') await page.getByRole('button', { name: 'Toggle mobile menu' }).click()
       const group = page.getByText('Yep')
       await (name === 'a phone' ? group.click() : group.hover())
-      await page.getByRole('link', { name: 'Audio' }).click()
+      await page.getByRole('link', { name: 'Beeps' }).click()
       await expect(page).toHaveURL(/\/audio$/)
       await expect(page.getByRole('heading', { name: 'Audio plug-ins' })).toBeVisible()
     })

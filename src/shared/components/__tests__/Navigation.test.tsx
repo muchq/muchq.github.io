@@ -94,7 +94,7 @@ describe('Navigation', () => {
     if (!dropdown) throw new Error('Yep dropdown not found')
     const links = within(dropdown).getAllByRole('link')
     expect(links.map(link => link.textContent)).toEqual([
-      'Audio',
+      'Beeps',
       'Tracy',
       'Posterize',
       'Wordchains',

@@ -33,7 +33,7 @@ const MENU: MenuGroup[] = [
     label: 'Yep',
     // Yep is the house's own; they carry no subtitle, unlike Hmm's.
     links: [
-      { label: 'Audio', to: '/audio' },
+      { label: 'Beeps', to: '/audio' },
       { label: 'Tracy', to: '/tracy' },
       { label: 'Posterize', to: '/posterize' },
       { label: 'Wordchains', to: '/wordchains' },
