@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
+import { PLUGINS, clipUrl } from '../catalog'
 import { installerRelease, release, serveReleases, withLinux } from './fakeReleases'
 
-const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka']
+const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka', 'Squish', 'Panini', 'Toasty']
 
 const open = (path = '/audio') =>
   render(
@@ -117,7 +118,7 @@ describe('AudioPage', () => {
 
   it('needs one page of the list once everything on it is stable', async () => {
     const page = [installerRelease(), ...NAMES.map(name => withLinux(release(`${name.toLowerCase()}-v1.0.1`)))]
-    const fetch = serveReleases([[...page, ...Array.from({ length: 93 }, () => ({}))], []])
+    const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
     await act(async () => {})
@@ -189,6 +190,99 @@ describe('AudioPage', () => {
     )
     open()
     await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
+  })
+
+  describe('the clips', () => {
+    /** Every sound asked for, in order. The tests end or fail them by hand. */
+    let sounds: FakeAudio[]
+    class FakeAudio {
+      onplay: (() => void) | null = null
+      onpause: (() => void) | null = null
+      onerror: (() => void) | null = null
+      paused = false
+      refuse = () => {}
+      constructor(public src: string) {
+        sounds.push(this)
+      }
+      play = () => new Promise<void>((_, reject) => (this.refuse = () => reject(new Error('refused'))))
+      pause = () => {
+        this.paused = true
+        // Browsers say so later, by when another clip can have started.
+        queueMicrotask(() => this.onpause?.())
+      }
+    }
+    beforeEach(() => {
+      sounds = []
+      vi.stubGlobal('Audio', FakeAudio)
+      serveReleases([])
+    })
+    const button = (name: string) => screen.getByRole('button', { name })
+    const sounding = () => sounds.filter(s => !s.paused).map(s => s.src)
+
+    it('offers every one, and fetches none until asked', () => {
+      open()
+      for (const { id, name, clips } of PLUGINS) {
+        const group = within(entry(name).getByRole('group', { name: `Hear ${name}` }))
+        expect(group.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(
+          clips.map(clip => `Play ${name} ${clip}`)
+        )
+        expect(clips.map(clip => clipUrl(id, clip))).not.toContain(undefined)
+      }
+      expect(sounds).toEqual([])
+    })
+
+    it('plays one, and stops it when pressed again', async () => {
+      open()
+      fireEvent.click(button('Play Moono Acid Bass'))
+      expect(sounding()).toEqual([clipUrl('moono', 'Acid Bass')])
+      fireEvent.click(button('Stop Moono Acid Bass'))
+      expect(sounding()).toEqual([])
+      await act(async () => {})
+      expect(button('Play Moono Acid Bass')).toBeInTheDocument()
+    })
+
+    it('stops one to play another', async () => {
+      open()
+      fireEvent.click(button('Play Squish Before'))
+      fireEvent.click(button('Play Squish Drum Snap'))
+      expect(sounding()).toEqual([clipUrl('squish', 'Drum Snap')])
+      // The browser refuses the first when it is cut off while loading.
+      await act(async () => sounds[0].refuse())
+      expect(button('Play Squish Before')).toBeInTheDocument()
+      expect(button('Stop Squish Drum Snap')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['ends', () => sounds[0].pause()],
+      ['cannot play', () => sounds[0].refuse()],
+      ['breaks off', () => sounds[0].onerror?.()],
+    ])('can be played again when it %s', async (_, happen) => {
+      open()
+      fireEvent.click(button('Play Trucks 808 Kit'))
+      await act(async () => happen())
+      fireEvent.click(button('Play Trucks 808 Kit'))
+      expect(sounds).toHaveLength(2)
+    })
+
+    it('can still be stopped when it is resumed from outside the page', async () => {
+      open()
+      fireEvent.click(button('Play Moono Acid Bass'))
+      await act(async () => sounds[0].pause())
+      act(() => {
+        sounds[0].paused = false
+        sounds[0].onplay?.()
+      })
+      fireEvent.click(button('Stop Moono Acid Bass'))
+      expect(sounds).toHaveLength(1)
+      expect(sounding()).toEqual([])
+    })
+
+    it('goes quiet when the page is left', () => {
+      const { unmount } = open()
+      fireEvent.click(button('Play Polymoon Warm Pad'))
+      unmount()
+      expect(sounding()).toEqual([])
+    })
   })
 
   it('scrolls again when the address names another plug-in', async () => {

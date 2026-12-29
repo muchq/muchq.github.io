@@ -96,6 +96,37 @@
   text-decoration: none;
 }
 
+.clips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.clips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: #2a2539;
+  color: #d9d5e6;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.clips button:hover {
+  background: #3a3350;
+}
+
+.clips svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  fill: currentColor;
+}
+
 .systems {
   display: grid;
   gap: 1rem;
@@ -140,7 +171,7 @@
   background: #e0d7ff;
 }
 
-.content a:focus-visible {
+.content :is(a, button):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
