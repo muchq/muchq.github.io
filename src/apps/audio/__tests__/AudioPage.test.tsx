@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { release, serveReleases } from './fakeReleases'
 
-const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka']
+const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka', 'Squish']
 
 const open = (path = '/audio') =>
   render(

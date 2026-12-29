@@ -3,6 +3,7 @@ import moono from './images/moono.webp'
 import moonquake from './images/moonquake.webp'
 import polymoon from './images/polymoon.webp'
 import quokka from './images/quokka.webp'
+import squish from './images/squish.webp'
 import trucks from './images/trucks.webp'
 
 export interface Plugin {
@@ -60,5 +61,13 @@ export const PLUGINS: Plugin[] = [
     description:
       'For the end of a mix. Pull the threshold down and it gets louder, without going over the ceiling. The quokka is the sound; the beam over its head is the ceiling.',
     image: { src: quokka, width: 1216, height: 1056, alt: 'Quokka’s editor, with a quokka under a beam' },
+  },
+  {
+    id: 'squish',
+    name: 'Squish',
+    kind: 'Compressor',
+    description:
+      'Evens out a voice, a bass or a whole mix, and with a sidechain, ducks one track for another. The jelly sits on the curve and is squashed as the sound is.',
+    image: { src: squish, width: 1280, height: 741, alt: 'Squish’s editor, with a jelly squashed on a curve' },
   },
 ]

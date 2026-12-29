@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka'].map(id => ({
+      json: ['moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -24,7 +24,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(6)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
@@ -56,11 +56,11 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       await serveReleases(page, held)
       await page.goto('/audio')
       const heights = () => page.getByRole('article').evaluateAll(all => all.map(e => e.getBoundingClientRect().height))
-      await expect(page.getByRole('article')).toHaveCount(6)
+      await expect(page.getByRole('article')).toHaveCount(7)
       await page.evaluate(() => document.fonts.ready)
       const before = await heights()
       arrive()
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(6)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(7)
       expect(await heights()).toEqual(before)
     })
 
