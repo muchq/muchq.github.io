@@ -94,18 +94,18 @@ describe('Navigation', () => {
     if (!dropdown) throw new Error('Yep dropdown not found')
     const links = within(dropdown).getAllByRole('link')
     expect(links.map(link => link.textContent)).toEqual([
+      'Beeps',
       'Tracy',
       'Posterize',
       'Wordchains',
       'iili',
-      'Audio',
     ])
     expect(links.map(link => link.getAttribute('href'))).toEqual([
+      '/audio',
       '/tracy',
       '/posterize',
       '/wordchains',
       '/iili',
-      '/audio',
     ])
     for (const link of links) {
       expect(link.textContent).not.toContain('(external site)')
