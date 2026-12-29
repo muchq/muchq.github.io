@@ -39,6 +39,10 @@ npm run deploy
 # /topology's diagram against MoonBase's docs/DEPLOYMENT.md (CI checks it on
 # each PR and daily); without --check, rewrites src/apps/topology/topology.mmd
 node scripts/topology-sync.mjs --check
+
+# /audio's sound clips, played by the released Linux plug-ins in ~/.vst3
+# (needs ffmpeg, and pip install pedalboard mido numpy)
+python scripts/render-audio-clips.py ~/.vst3
 ```
 
 ## 🕹️ What's Here
@@ -52,7 +56,7 @@ node scripts/topology-sync.mjs --check
 | `/tracy` | Ray tracer portraits |
 | `/posterize` | Image posterizer |
 | `/wordchains` | Single-player Word Chains: Quick Play, Daily Challenge, and Time Attack |
-| `/audio` | The audio plug-ins built in MoonBase, with Mac and Linux downloads read from its GitHub releases; `/audio#moono` links to one |
+| `/audio` | The audio plug-ins built in MoonBase, with sound clips, and Mac and Linux downloads read from its GitHub releases; `/audio#moono` links to one |
 | `/metrics` | Live service/host dashboards for the backend fleet |
 | `/stats` | What the apps did — rooms, games and queries — and what the gateway saw: crawlers, scanners, short-link popularity |
 | `/deja` | The anomaly detector over the access-log token stream, live: its tape, learning curve, and a way to ask it |

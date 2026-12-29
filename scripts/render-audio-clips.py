@@ -1,0 +1,301 @@
+"""Renders the sound clips on /audio by playing the released plug-ins.
+
+    pip install pedalboard mido numpy     # and ffmpeg
+    python scripts/render-audio-clips.py ~/.vst3
+
+Takes the folder with the .vst3 bundles, and writes src/apps/audio/clips/<id>-<clip>.mp3.
+Settings are copied from each plug-in's factory presets in MoonBase, by parameter id.
+"""
+
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+import pedalboard
+from mido import Message
+
+RATE = 48000
+OUT = Path(__file__).parent.parent / "src/apps/audio/clips"
+LOUDNESS = -16.0  # LUFS
+PEAK = -1.5  # dBFS, with room for what MP3 adds
+
+# ---- Presets -------------------------------------------------------------------------------
+
+HELD = (0.002, 0.5, 1.0, 0.03)
+
+
+def operators(algorithm, ops, **rest):
+    """A Billionaire sound: each operator is (ratio, level, envelope, wave)."""
+    settings = {"algorithm": algorithm}
+    for i, (ratio, level, envelope, *shape) in enumerate(ops, 1):
+        coarse = int(ratio)
+        settings |= {f"ratio_{i}": coarse, f"fine_{i}": ratio - max(coarse, 0.5), f"level_{i}": level}
+        settings |= {f"wave_{i}": shape[0] if shape else 0}
+        settings |= {f"{k}_{i}": v for k, v in zip(("attack", "decay", "sustain", "release"), envelope)}
+    return settings | rest
+
+
+PRESETS = {
+    "Moono": {
+        "Acid Bass": dict(cutoff=320, resonance=0.78, decay=0.22, sustain=0, release=0.08, glide=0.06, envelope_cutoff=3),
+        "Wobble Bass": dict(sub_level=0.6, cutoff=350, resonance=0.5, sustain=1, rate=3, lfo_cutoff=2.2, envelope_cutoff=0),
+        "Pulse Lead": dict(wave=1, width=0.6, glide=0.05, cutoff=4500, resonance=0.2, sustain=0.8, rate=5.2, lfo_tune=0.12, lfo_width=0.08),
+    },
+    "Polymoon": {
+        "Warm Pad": dict(interval=0.1, cutoff=700, attack=0.8, sustain=0.9, release=1.8, attack_2=1.5, release_2=1.8, stereo=0.5, spread=0.8, lfo_cutoff=0.4, envelope_2_cutoff=1.2),
+        "Electric Keys": dict(wave=2, wave_2=2, interval=12, level_2=0.35, cutoff=2200, attack=0.002, decay=1.8, sustain=0, release=0.35, decay_2=0.3, sustain_2=0, velocity=0.9, rate=4.5, lfo_spread=0.4, envelope_2_level_2=0.5),
+        "Trance Pluck": dict(retrigger=1, unison=6, detune=18, interval=12, level_2=0.6, filter_slope=1, cutoff=600, resonance=0.15, attack=0.001, decay=0.6, sustain=0, release=0.35, attack_2=0.001, decay_2=0.22, sustain_2=0, spread=0.5, stereo=0.8, envelope_2_cutoff=4.2),
+    },
+    "Billionaire": {
+        "Electric Piano": operators(
+            4,
+            [(1, 1, (0.001, 3.5, 0, 0.35)), (1, 0.36, (0.001, 1.8, 0, 0.3)), (1.002, 0.75, (0.001, 2.5, 0, 0.35)), (14, 0.3, (0.001, 0.35, 0, 0.2))],
+            velocity=0.85, rate=4.5, lfo_spread=0.35,
+        ),
+        "Crystal Bell": operators(
+            4,
+            [(1, 0.9, (0.001, 6, 0, 3.5)), (7, 0.24, (0.001, 2.2, 0, 2)), (4.004, 0.4, (0.001, 4, 0, 3)), (3, 0.16, (0.001, 1.2, 0, 1))],
+            level=-3, spread=0.9, velocity=0.8, rate=4, lfo_spread=0.4,
+        ),
+        # Its second LFO is synced. A plug-in hears no tempo here, so this is that at 174 BPM.
+        "Serpent Bass": operators(
+            8,
+            [(1, 1, HELD), (1, 0.65, HELD, 1), (2.009, 0.45, HELD), (1, 0.5, HELD, 2)],
+            filter_type=4, filter_slope=0, filter_key_track=0, filter_drive=23, clean_sub=1, voice_mode=1, glide=0.03, velocity=0,
+            level=-8.5, feedback=0.4, cutoff=700, resonance=0.3, spread=0.5, distortion=0.55, tone=7500,
+            shape=3, run=2, rate=2.6, lfo_cutoff=-1.3, lfo_level_3=0.2,
+            shape_2=5, rate_2=1.45, lfo_2_cutoff=0.5, lfo_2_tone=0.7, lfo_2_level_4=0.25, lfo_2_level_3=0.25,
+        ),
+    },
+    "Moonquake": {
+        "Garage Knock": dict(harmonics=0.6, tune=61.7, drop=30, drop_time=0.05, drop_curve=0.3, hold=0.02, decay=0.2, decay_curve=0.4, click_type=0, click=0.6, click_tone=1200, click_decay=0.02),
+        "Psy Kick": dict(tail=-2, tune=51.9, drop=60, drop_time=0.09, drop_curve=0.75, hold=0.03, decay=0.13, decay_curve=0, click_type=0, click=0.5, click_tone=5000, click_decay=0.006, drive=8),
+        "Long 808": dict(tune=32.7, drop=28, drop_time=0.06, key_track=1, hold=0.15, decay=1.8, decay_curve=0.35, click=0.15, drive=5),
+    },
+    "Trucks": {
+        "808 Closed Hat": dict(noise_level=0, metal_level=0.9, metal_decay=0.08),
+        "808 Open Hat": dict(noise_level=0, metal_level=0.85, metal_decay=0.6, choke=1),
+        "808 Cowbell": dict(noise_level=0, metal_kind=2, metal_level=0.6, metal_type=2, metal_slope=0, metal_cutoff=850, metal_resonance=0.1, metal_decay=0.35, metal_curve=0.75, key_track=1),
+        "808 Clap": dict(level=0, noise_level=0.85, noise_type=2, noise_slope=0, noise_cutoff=1000, noise_resonance=0.35, noise_hits=4, noise_gap=0.01, noise_decay=0.22, noise_curve=0.8, metal_level=0, drive=4),
+        "808 Boom": dict(noise_level=0, metal_level=0, boom_level=0.65, boom_pitch=65.41, boom_drop=18, boom_drop_time=0.03, boom_decay=1.6, boom_curve=0.3, key_track=1),
+        "Trick Bag": dict(level=0, noise_level=0.6, noise_cutoff=1800, noise_type=2, noise_decay=0.09, metal_level=0.45, metal_kind=3, metal_cutoff=1500, metal_decay=0.12, shell_material=2, shell_mix=0.6, shell_pitch=500, shell_ring=0.25, shape=4, run=2, rate=0.05, lfo_shell_pitch=1.8, lfo_noise_cutoff=1.5, lfo_metal_pitch=14),
+    },
+    "Squish": {
+        "Drum Snap": dict(ratio=4, knee=3, attack=0.03, release=0.08, low_cut=80, makeup=4),
+    },
+    "Panini": {
+        "Smile": dict(low_freq=90, low_gain=4, low_mid_freq=600, low_mid_gain=-2.5, low_mid_width=2, high_gain=4),
+        "Telephone": dict(low_shape=3, low_freq=400, high_mid_freq=1500, high_mid_gain=6, high_mid_width=1.2, high_shape=3, high_freq=3200),
+    },
+    "Toasty": {
+        "Golden Brown": dict(drive=14, shape=1, tone=9000),
+        "Smoke Alarm": dict(drive=36, shape=2),
+    },
+    "Quokka": {
+        "Streaming Master": dict(threshold=-6),
+        "Loud Master": dict(threshold=-10, ceiling=-0.5),
+    },
+}
+
+# ---- Playing them --------------------------------------------------------------------------
+
+# How JUCE writes bytes as text: six bits at a time, from the lowest.
+DIGITS = ".ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+def from_text(text):
+    size, digits = text.split(".", 1)
+    bits = sum(DIGITS.index(c) << 6 * i for i, c in enumerate(digits))
+    return bits.to_bytes(len(digits) * 6 // 8 + 1, "little")[: int(size)]
+
+
+def to_text(data):
+    bits = int.from_bytes(data, "little")
+    return f"{len(data)}." + "".join(DIGITS[bits >> 6 * i & 63] for i in range(-(-len(data) * 8 // 6)))
+
+
+def boxed(xml):
+    return b"VC2!" + struct.pack("<I", len(xml)) + xml + b"\0"
+
+
+def unboxed(data):
+    size = struct.unpack("<I", data[4:8])[0]
+    return data[8 : 8 + size], data[9 + size :]
+
+
+def load(bundles, plugin, preset):
+    """The plug-in with a preset loaded, through the state a DAW would save."""
+    found = pedalboard.load_plugin(str(bundles / f"{plugin}.vst3"))
+    outer, _ = unboxed(found.raw_state)
+    text = re.search(rb"<IComponent>(.*?)</IComponent>", outer).group(1)
+    xml, rest = unboxed(from_text(text.decode()))
+    for name, value in PRESETS[plugin][preset].items():
+        xml, count = re.subn(rf'(id="{name}" value=")[^"]*'.encode(), rf"\g<1>{value}".encode(), xml)
+        if count != 1:
+            raise SystemExit(f"{plugin} has no {name}")
+    found.raw_state = boxed(outer.replace(text, to_text(boxed(xml) + rest).encode()))
+    saved = from_text(re.search(rb"<IComponent>(.*?)</IComponent>", found.raw_state).group(1).decode())
+    for name, value in PRESETS[plugin][preset].items():
+        kept = float(re.search(rf'id="{name}" value="([^"]*)'.encode(), saved).group(1))
+        if abs(kept - value) > 0.01 * max(1, abs(value)):
+            raise SystemExit(f"{plugin} {preset}: {name} is {kept}, not {value}")
+    return found
+
+
+def play(bundles, plugin, preset, bpm, beats, notes):
+    """`notes` are (beat, length in beats, pitch or pitches, velocity)."""
+    messages = []
+    for start, length, pitches, velocity in notes:
+        for pitch in [pitches] if isinstance(pitches, int) else pitches:
+            messages.append(Message("note_on", note=pitch, velocity=velocity, time=start * 60 / bpm))
+            messages.append(Message("note_off", note=pitch, time=(start + length) * 60 / bpm))
+    # A note that ends as another starts ends first.
+    messages.sort(key=lambda m: (m.time, m.type == "note_on"))
+    return load(bundles, plugin, preset)(messages, duration=beats * 60 / bpm, sample_rate=RATE)
+
+
+# ---- The clips -----------------------------------------------------------------------------
+
+
+def steps(pattern, pitch=60, length=0.25):
+    """Sixteenths: X is an accent, x a hit, o a soft one."""
+    loud = {"X": 120, "x": 95, "o": 60}
+    return [(i / 4, length, pitch, loud[c]) for i, c in enumerate(pattern) if c in loud]
+
+
+def line(pitches, length=0.22, each=0.25):
+    return [(i * each, length, p, 112 if i % 4 == 0 else 90) for i, p in enumerate(pitches) if p]
+
+
+CHORDS = [(57, 60, 64, 67), (53, 57, 60, 64), (48, 55, 60, 64), (55, 59, 62, 65)]
+PLUCKS = [(69, 72, 76), (65, 69, 72), (67, 72, 76), (67, 71, 74)]
+
+
+def synths(bundles):
+    def clip(plugin, preset, bpm, beats, notes):
+        return plugin.lower(), preset, play(bundles, plugin, preset, bpm, beats, notes)
+
+    acid = [33, 33, 45, 33, 36, 33, 0, 45, 33, 43, 33, 0, 40, 33, 48, 45]
+    # An overlap glides.
+    yield clip("Moono", "Acid Bass", 128, 14, [(s, 0.3 if i % 4 == 2 else 0.18, p, v) for i, (s, _, p, v) in enumerate(line(acid * 3))])
+    yield clip("Moono", "Wobble Bass", 90, 9, [(0, 1.9, 45, 110), (2, 1.9, 48, 110), (4, 1.9, 43, 110), (6, 2, 45, 110)])
+    lead = [(0, 1.5, 69), (1.5, 0.5, 72), (2, 1, 76), (3, 1, 74), (4, 1.5, 72), (5.5, 0.5, 71), (6, 2.5, 69)]
+    yield clip("Moono", "Pulse Lead", 100, 10, [(*note, 100) for note in lead])
+
+    yield clip("Polymoon", "Warm Pad", 80, 11, [(i * 2, 2, c, 90) for i, c in enumerate(CHORDS)])
+    yield clip("Polymoon", "Electric Keys", 92, 10, [(i * 2 + at, 0.9 if at else 1.4, c, v) for i, c in enumerate(CHORDS) for at, v in ((0, 100), (1.5, 70))])
+    yield clip("Polymoon", "Trance Pluck", 138, 18, [(i * 4 + s, 0.2, c, v) for i, c in enumerate(PLUCKS) for s, _, _, v in steps("X.xX..x.X.xX.xx.")])
+
+    yield clip("Billionaire", "Electric Piano", 84, 10, [(i * 2 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 1.3, 105), (1.5, 0.45, 65))])
+    yield clip("Billionaire", "Crystal Bell", 90, 10, [(i * 0.5, 1, p, 100 - 8 * (i % 3)) for i, p in enumerate([76, 83, 88, 81, 84, 91, 79, 86, 83, 88, 76, 84])])
+    yield clip("Billionaire", "Serpent Bass", 174, 17, [(s, n, p, 110) for s, n, p in [(0, 1.4, 29), (1.5, 0.9, 29), (2.5, 1.4, 32), (4, 2.4, 29), (6.5, 1.4, 27), (8, 1.4, 29), (9.5, 0.9, 41), (10.5, 1.4, 32), (12, 4, 29)]])
+
+    yield clip("Moonquake", "Garage Knock", 130, 9, steps("X.....x...X....." * 2))
+    yield clip("Moonquake", "Psy Kick", 145, 12, steps("X...X...X...X..." * 2 + "X...X...X.X.X.XX"))
+    # An octave above its tuning, which is too low for a phone or laptop.
+    yield clip("Moonquake", "Long 808", 80, 9, [(s, n, p, 110) for s, n, p in [(0, 1.5, 48), (1.5, 0.5, 48), (2, 1.5, 51), (3.5, 0.5, 46), (4, 1.5, 48), (5.5, 0.5, 55), (6, 2, 43)]])
+
+    kit = [("808 Boom", steps("X.....x...x.....", 60, 0.5), 1), ("808 Clap", steps("....X.......X..."), 0.8), ("808 Closed Hat", steps("x.xxx.xox.xx..xo"), 0.5), ("808 Open Hat", steps("............x..."), 0.4), ("808 Cowbell", steps("..x..x....x..x..", 60), 0.4)]
+    kit = [(preset, [(s + bar * 4, *rest) for bar in (0, 1) for s, *rest in notes], gain) for preset, notes, gain in kit]
+    yield "trucks", "808 Kit", sum(gain * play(bundles, "Trucks", preset, 96, 10, notes) for preset, notes, gain in kit)
+    yield clip("Trucks", "Trick Bag", 104, 9, steps("X.xoX.xxXoxxX.xx" * 2))
+
+
+def loops(bundles):
+    """What goes into the effects, all of it from the synths."""
+    bpm, beats = 112, 12
+
+    def bars(notes, every=4):
+        return [(s + at, *rest) for at in range(0, beats, every) for s, *rest in notes]
+
+    drums = (
+        at_peak(play(bundles, "Moonquake", "Garage Knock", bpm, beats, bars(steps("X.....x.X......."))), -6),
+        at_peak(play(bundles, "Trucks", "808 Clap", bpm, beats, bars(steps("....X.......X..."))), -9),
+        at_peak(play(bundles, "Trucks", "808 Closed Hat", bpm, beats, bars(steps("x.xox.xox.xox.xx"))), -18),
+    )
+    bass = play(bundles, "Moono", "Acid Bass", bpm, beats, bars(line([33, 0, 33, 45, 0, 33, 36, 0, 33, 0, 31, 33, 0, 43, 45, 0])))
+    keys = play(bundles, "Billionaire", "Electric Piano", bpm, beats, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS[:3]) for at, n, v in ((0, 2, 100), (2.5, 1, 75))])
+    return {
+        "drums": at_peak(sum(drums), -3),
+        # Toasty's drive is matched in loudness for peaks around here.
+        "keys": at_peak(keys, -12),
+        "mix": at_peak(sum(drums) + at_peak(bass, -10) + at_peak(keys, -10), -3),
+    }
+
+
+def effects(bundles):
+    sources = loops(bundles)
+    for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys")):
+        yield plugin.lower(), "Before", sources[source]
+        for preset in PRESETS[plugin]:
+            yield plugin.lower(), preset, load(bundles, plugin, preset)(sources[source], RATE)
+
+
+# ---- Finishing -----------------------------------------------------------------------------
+
+
+def peak_db(sound):
+    return 20 * np.log10(np.abs(sound).max())
+
+
+def at_peak(sound, db):
+    return sound * 10 ** ((db - peak_db(sound)) / 20)
+
+
+def write_wave(path, sound):
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(2)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes((np.clip(sound, -1, 1).T * 32767).astype("<i2").tobytes())
+
+
+def loudness(sound):
+    with tempfile.NamedTemporaryFile(suffix=".wav") as file:
+        write_wave(file.name, at_peak(sound, 0))
+        said = subprocess.run(["ffmpeg", "-hide_banner", "-i", file.name, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", said)[-1]) + peak_db(sound)
+
+
+def finish(sound, gain_db):
+    sound = np.broadcast_to(sound, (2, sound.shape[1])) * 10 ** (gain_db / 20)
+    fade = int(0.4 * RATE)
+    return sound * np.concatenate([np.ones(sound.shape[1] - fade), np.cos(np.linspace(0, np.pi / 2, fade)) ** 2])
+
+
+def loudest(sound):
+    """How loud it can be made, up to LOUDNESS, before its peaks are too high."""
+    return min(LOUDNESS, loudness(sound) + PEAK - peak_db(sound))
+
+
+def effect_gains(id, sounds):
+    # A limiter is for making things louder, so its clips keep their levels. The others are
+    # matched, or whichever is louder would seem better.
+    if id == "quokka":
+        return [min(loudest(s) - loudness(s) for s in sounds)] * len(sounds)
+    level = min(loudest(s) for s in sounds)
+    return [level - loudness(s) for s in sounds]
+
+
+def main():
+    bundles = Path(sys.argv[1]).expanduser()
+    OUT.mkdir(exist_ok=True)
+    clips = [(*clip, loudest(clip[2]) - loudness(clip[2])) for clip in synths(bundles)]
+    processed = list(effects(bundles))
+    for id in dict.fromkeys(id for id, *_ in processed):
+        group = [clip for clip in processed if clip[0] == id]
+        clips += [(*clip, gain) for clip, gain in zip(group, effect_gains(id, [s for *_, s in group]))]
+    for id, name, sound, gain in clips:
+        path = OUT / f"{id}-{name.lower().replace(' ', '-')}.mp3"
+        with tempfile.NamedTemporaryFile(suffix=".wav") as file:
+            write_wave(file.name, finish(sound, gain))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", file.name, "-map_metadata", "-1", "-fflags", "+bitexact", "-b:a", "128k", str(path)], check=True)
+        print(f"{path.name}: {sound.shape[1] / RATE:.1f} s, {path.stat().st_size // 1000} kB")
+
+
+main()

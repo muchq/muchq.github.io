@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navigation from '@/shared/components/Navigation'
-import { PLUGINS, type Plugin } from '../catalog'
+import { PLUGINS, clipUrl, type Plugin } from '../catalog'
 import { REPO_URL, fetchReleases, type Release, type Releases, type System, type SystemReleases } from '../releases'
+import { useClip } from '../useClip'
 import styles from './AudioPage.module.css'
 
 /** The app's release tag prefix, and its directory in MoonBase. */
@@ -57,7 +58,13 @@ const Source = ({ id, name }: { id: string; name: string }) => (
   </a>
 )
 
-const PluginEntry = ({ plugin, releases }: { plugin: Plugin; releases?: SystemReleases }) => {
+interface EntryProps {
+  plugin: Plugin
+  releases?: SystemReleases
+  clip: ReturnType<typeof useClip>
+}
+
+const PluginEntry = ({ plugin, releases, clip: { playing, toggle } }: EntryProps) => {
   const { id, name, image } = plugin
   return (
     <article id={id} className={styles.entry} aria-labelledby={`${id}-name`}>
@@ -73,6 +80,20 @@ const PluginEntry = ({ plugin, releases }: { plugin: Plugin; releases?: SystemRe
         <p className={styles.kind}>{plugin.kind}</p>
         <h2 id={`${id}-name`}>{name}</h2>
         <p>{plugin.description}</p>
+        <div className={styles.clips} role="group" aria-label={`Hear ${name}`}>
+          {plugin.clips.map(clip => {
+            const src = clipUrl(id, clip)
+            const on = playing === src
+            return (
+              <button key={clip} type="button" onClick={() => toggle(src)} aria-label={`${on ? 'Stop' : 'Play'} ${name} ${clip}`}>
+                <svg viewBox="0 0 10 10" aria-hidden="true">
+                  <path d={on ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} />
+                </svg>
+                {clip}
+              </button>
+            )
+          })}
+        </div>
         <ul className={styles.systems}>
           {SYSTEMS.map(([system, label]) => (
             <li key={system}>
@@ -100,6 +121,7 @@ const PluginEntry = ({ plugin, releases }: { plugin: Plugin; releases?: SystemRe
 const AudioPage = () => {
   const { hash } = useLocation()
   const [releases, setReleases] = useState<Releases>(new Map())
+  const clip = useClip()
 
   useEffect(() => {
     void fetchReleases(WANTED, setReleases)
@@ -116,7 +138,7 @@ const AudioPage = () => {
       <main className={styles.content}>
         <header className={styles.header}>
           <h1>Audio plug-ins</h1>
-          <p>Synths, drums and a limiter for your DAW. Free, for Mac and Linux.</p>
+          <p>Synths, drums and effects for your DAW. Free, for Mac and Linux.</p>
         </header>
         <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
           <h2 id="installer-name">MuchQ Installer</h2>
@@ -130,7 +152,7 @@ const AudioPage = () => {
           </p>
         </section>
         {PLUGINS.map(plugin => (
-          <PluginEntry key={plugin.id} plugin={plugin} releases={releases.get(plugin.id)} />
+          <PluginEntry key={plugin.id} plugin={plugin} releases={releases.get(plugin.id)} clip={clip} />
         ))}
         <section className={styles.help}>
           <h2>What you need</h2>

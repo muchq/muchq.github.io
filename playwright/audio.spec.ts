@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka'].map(id => ({
+      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish', 'panini', 'toasty'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -33,11 +33,11 @@ const expectStill = async (page: Page) => {
         return [x, y, height].map(Math.round)
       })
     )
-  await expect(page.getByRole('article')).toHaveCount(6)
+  await expect(page.getByRole('article')).toHaveCount(9)
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
   arrive()
-  await expect(page.getByText('1.0.0 beta')).toHaveCount(13)
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(19)
   expect(await places()).toEqual(before)
 }
 
@@ -48,6 +48,28 @@ test('nothing moves on a small phone when the releases arrive', async ({ page })
   await expectStill(page)
 })
 
+test('every clip is a sound the browser can play', async ({ page }) => {
+  await serveReleases(page)
+  await page.goto('/audio')
+  // By name, since a playing one is no longer a "Play" button.
+  const names = await page.getByRole('button', { name: /^Play / }).evaluateAll(all => all.map(e => e.getAttribute('aria-label')!))
+  expect(names).toHaveLength(25)
+  for (const name of names) {
+    const loaded = page.waitForResponse(/\.mp3/)
+    await page.getByRole('button', { name, exact: true }).click()
+    const sound = await (await loaded).body()
+    const { seconds, peak } = await page.evaluate(async base64 => {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+      const decoded = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.buffer)
+      return { seconds: decoded.duration, peak: decoded.getChannelData(0).reduce((a, b) => Math.max(a, Math.abs(b)), 0) }
+    }, sound.toString('base64'))
+    expect(seconds, name).toBeGreaterThan(3)
+    expect(seconds, name).toBeLessThan(10)
+    expect(peak, name).toBeGreaterThan(0.1)
+    expect(peak, name).toBeLessThan(1)
+  }
+})
+
 for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
   test.describe(`on ${name}`, () => {
     test.use(use)
@@ -55,7 +77,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(13)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(19)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
@@ -68,6 +90,35 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
           .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight))
           .toBeCloseTo(await picture.evaluate((img: HTMLImageElement) => Number(img.getAttribute('width')) / Number(img.getAttribute('height'))), 2)
       }
+    })
+
+    test('a clip plays to its end, and nothing moves', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      const trucks = page.getByRole('article', { name: 'Trucks' })
+      await trucks.scrollIntoViewIfNeeded()
+      await page.evaluate(() => document.fonts.ready)
+      const height = (await trucks.boundingBox())!.height
+      const width = (await page.getByRole('button', { name: 'Play Trucks Trick Bag' }).boundingBox())!.width
+      await page.getByRole('button', { name: 'Play Trucks Trick Bag' }).click()
+      const stop = page.getByRole('button', { name: 'Stop Trucks Trick Bag' })
+      await page.waitForTimeout(1000)
+      await expect(stop).toBeVisible()
+      expect((await stop.boundingBox())!.width).toBe(width)
+      expect((await trucks.boundingBox())!.height).toBe(height)
+      await expect(page.getByRole('button', { name: 'Play Trucks Trick Bag' })).toBeVisible({ timeout: 10_000 })
+    })
+
+    test('one clip gives way to another, which can be stopped', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      await page.getByRole('button', { name: 'Play Panini Before' }).click()
+      await page.waitForTimeout(500)
+      await page.getByRole('button', { name: 'Play Panini Smile' }).click()
+      await page.waitForTimeout(500)
+      await expect(page.getByRole('button', { name: 'Play Panini Before' })).toBeVisible()
+      await page.getByRole('button', { name: 'Stop Panini Smile' }).click()
+      await expect(page.getByRole('button', { name: /^Stop / })).toHaveCount(0)
     })
 
     test('the installer can be downloaded without scrolling', async ({ page }) => {
