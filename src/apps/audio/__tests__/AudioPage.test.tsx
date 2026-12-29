@@ -23,7 +23,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const PACKAGE = (name: string, version = '1.0.0') =>
   `https://github.com/muchq/MoonBase/releases/download/${name.toLowerCase()}-v${version}/${name}-${version}.pkg`
-const ON_GITHUB = (name: string) => `https://github.com/muchq/MoonBase/releases?q=${name.toLowerCase()}`
+const ON_GITHUB = (name: string) => `https://github.com/muchq/MoonBase/releases?q=%22${name}%22`
 const download = (name: string) => entry(name).getByRole('link', { name: `Download ${name}` })
 
 const installer = () => within(screen.getByRole('region', { name: 'MuchQ Installer' }))
@@ -41,6 +41,10 @@ describe('AudioPage', () => {
       'href',
       'https://github.com/muchq/MoonBase/releases/tag/installer_mac-v1.0.0'
     )
+    expect(installer().getByRole('link', { name: 'MuchQ Installer source' })).toHaveAttribute(
+      'href',
+      'https://github.com/muchq/MoonBase/tree/main/domains/media/apps/installer_mac'
+    )
     expect(screen.getAllByRole('link', { name: /^Download/ })[0]).toBe(installerDownload())
     expect(screen.getAllByRole('article')).toHaveLength(NAMES.length)
   })
@@ -56,7 +60,17 @@ describe('AudioPage', () => {
     serveReleases([[release('moono-v1.0.0')]])
     open()
     await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
-    expect(installerDownload()).toHaveAttribute('href', ON_GITHUB('installer_mac'))
+    expect(installerDownload()).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20Installer%22')
+  })
+
+  it.each(['Installing', 'Removing'])('explains %s with the app and then without, each up to the restart', heading => {
+    serveReleases([])
+    open()
+    const withApp = screen.getByRole('heading', { name: heading }).nextElementSibling!
+    const without = withApp.nextElementSibling!
+    expect(withApp).toHaveTextContent(/MuchQ Installer.*restart your DAW/)
+    expect(without).toHaveTextContent(/restart your DAW/)
+    expect(without).not.toHaveTextContent('MuchQ Installer')
   })
 
   it('shows each plug-in with a picture, its source and its download', async () => {
@@ -104,7 +118,7 @@ describe('AudioPage', () => {
       await fetch.mock.results[0].value
     })
     for (const name of NAMES) expect(download(name)).toHaveAttribute('href', ON_GITHUB(name))
-    expect(installerDownload()).toHaveAttribute('href', ON_GITHUB('installer_mac'))
+    expect(installerDownload()).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20Installer%22')
   })
 
   it('keeps the same download link, and focus on it, when the package is found', async () => {

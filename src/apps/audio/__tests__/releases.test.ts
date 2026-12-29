@@ -28,10 +28,10 @@ describe('fetchReleases', () => {
     expect(found.get('moono')?.downloadUrl).toMatch(/Moono-1\.0\.0\.pkg$/)
   })
 
-  it('offers the Mac package of a release that also has a Linux file', async () => {
+  it.each(['Moono-1.0.1-linux-x86_64.tar.gz', 'Moono-1.0.1.zip'])('offers the package of a release that also has %s', async name => {
     const moono = release('moono-v1.0.1')
-    const linux = { name: 'Moono-1.0.1-linux-x86_64.tar.gz', size: 1, browser_download_url: 'https://github.com/linux' }
-    serveReleases([[{ ...moono, assets: [linux, ...moono.assets] }]])
+    const other = { name, size: 1, browser_download_url: 'https://github.com/other' }
+    serveReleases([[{ ...moono, assets: [other, ...moono.assets] }]])
     expect((await fetchReleases(['moono'])).get('moono')?.downloadUrl).toMatch(/Moono-1\.0\.1\.pkg$/)
   })
 

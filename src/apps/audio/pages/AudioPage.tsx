@@ -13,8 +13,9 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateS
 
 const Download = ({ id, name, release, className }: { id: string; name: string; release?: Release; className: string }) => (
   <>
-    {/* GitHub's own list until the file is known. Both states take the same room. */}
-    <a className={className} href={release?.downloadUrl ?? `${REPO_URL}/releases?q=${id}`}>
+    {/* GitHub's own list until the file is known. Both states take the same room.
+        Its search needs the quoted name: it finds nothing for "installer_mac". */}
+    <a className={className} href={release?.downloadUrl ?? `${REPO_URL}/releases?q=${encodeURIComponent(`"${name}"`)}`}>
       Download {name}
     </a>
     <p className={styles.meta}>
@@ -110,15 +111,15 @@ const AudioPage = () => {
           </p>
           <p>
             Or download a plug-in on its own above. Open the package and follow it. It installs both formats for you
-            alone, without a password.
+            alone, without a password. Then restart your DAW.
           </p>
           <h2>Removing</h2>
           <p>
-            Click Remove beside the plug-in in MuchQ Installer, then restart your DAW. Your presets stay.
+            Choose the plug-in in MuchQ Installer and click Remove, then restart your DAW. Your presets stay.
           </p>
           <p>
             Without the app, press ⇧⌘G in Finder and paste <code>~/Library/Audio/Plug-Ins</code>. Delete the plug-in from{' '}
-            <code>VST3</code> and <code>Components</code>.
+            <code>VST3</code> and <code>Components</code>, then restart your DAW.
           </p>
           <h2>Something wrong?</h2>
           <p>

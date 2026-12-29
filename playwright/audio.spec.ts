@@ -10,7 +10,11 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
         html_url: `https://github.com/muchq/MoonBase/releases/tag/${id}-v1.0.0`,
-        assets: [{ name: `${id}-1.0.0.${id === 'installer_mac' ? 'zip' : 'pkg'}`, size: 6918676, browser_download_url: `https://github.com/dl/${id}` }],
+        assets: ['', '.sha256'].map(end => ({
+          name: `${id}-1.0.0.${id === 'installer_mac' ? 'zip' : 'pkg'}${end}`,
+          size: 6918676,
+          browser_download_url: `https://github.com/dl/${id}${end}`,
+        })),
       })),
     })
   })

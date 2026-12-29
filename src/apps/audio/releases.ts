@@ -37,7 +37,8 @@ const isBetter = (a: Release, b: Release | undefined) =>
 
 const parse = (release: GitHubRelease): [string, Release] | null => {
   const tag = TAG.exec(release?.tag_name ?? '')
-  const download = release?.assets?.find(a => /\.(pkg|zip)$/.test(a.name))
+  const ending = (end: string) => release?.assets?.find(a => a.name.endsWith(end))
+  const download = ending('.pkg') ?? ending('.zip')
   if (!tag || !download) return null
   return [
     tag[1],
