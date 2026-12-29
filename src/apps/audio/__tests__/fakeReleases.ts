@@ -1,0 +1,35 @@
+import { vi } from 'vitest'
+
+/** A GitHub release as its REST API sends it, cut to the fields around the ones we read. */
+export const release = (tag: string, over: Record<string, unknown> = {}) => {
+  const [id, version] = tag.split('-v')
+  const pkg = `${id[0].toUpperCase()}${id.slice(1)}-${version}.pkg`
+  const url = `https://github.com/muchq/MoonBase/releases/download/${tag}/${pkg}`
+  return {
+    tag_name: tag,
+    draft: false,
+    prerelease: false,
+    published_at: '2026-12-29T00:22:52Z',
+    html_url: `https://github.com/muchq/MoonBase/releases/tag/${tag}`,
+    assets: [
+      { name: `${pkg}.sha256`, size: 82, browser_download_url: `${url}.sha256` },
+      { name: pkg, size: 6918676, browser_download_url: url },
+    ],
+    ...over,
+  }
+}
+
+/** Serves each entry as one full-size page of MoonBase's list; a string is a refusal. */
+export const serveReleases = (pages: Array<unknown[] | string>) => {
+  const fetch = vi.fn(async (input: string) => {
+    const url = new URL(input)
+    if (url.origin + url.pathname !== 'https://api.github.com/repos/muchq/MoonBase/releases') {
+      return new Response('{}', { status: 404 })
+    }
+    const page = pages[Number(url.searchParams.get('page')) - 1] ?? []
+    if (typeof page === 'string') return new Response(page, { status: 403 })
+    return Response.json(page.slice(0, Number(url.searchParams.get('per_page') ?? 30)))
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}

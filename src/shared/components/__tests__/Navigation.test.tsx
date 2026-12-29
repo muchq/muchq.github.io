@@ -98,12 +98,14 @@ describe('Navigation', () => {
       'Posterize',
       'Wordchains',
       'iili',
+      'Audio',
     ])
     expect(links.map(link => link.getAttribute('href'))).toEqual([
       '/tracy',
       '/posterize',
       '/wordchains',
       '/iili',
+      '/audio',
     ])
     for (const link of links) {
       expect(link.textContent).not.toContain('(external site)')

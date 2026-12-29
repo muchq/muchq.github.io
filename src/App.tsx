@@ -19,6 +19,7 @@ import DejaPage from './apps/deja/pages/DejaPage'
 import TopologyPage from './apps/topology/pages/TopologyPage'
 import WordchainsPage from './apps/wordchains/pages/WordchainsPage'
 import IiliPage from './apps/iili/pages/IiliPage'
+import AudioPage from './apps/audio/pages/AudioPage'
 import SmallcatPage from './apps/smallcat/pages/SmallcatPage'
 import NotFoundPage from './core/pages/NotFoundPage'
 import LoadBoundary from './shared/components/LoadBoundary'
@@ -55,6 +56,7 @@ function App() {
       <Route path="/tracy" element={<TracyPage />} />
       <Route path="/posterize" element={<PosterizePage />} />
       <Route path="/wordchains" element={<WordchainsPage />} />
+      <Route path="/audio" element={<AudioPage />} />
       <Route path="/iili" element={<IiliPage />} />
       <Route path="/r3dr" element={<Navigate to="/iili" replace />} />
       <Route path="/metrics" element={<Navigate to="/metrics/host" replace />} />
