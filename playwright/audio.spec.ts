@@ -43,6 +43,15 @@ const expectStill = async (page: Page) => {
 
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13']
 
+test('a group stands above its plug-ins on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await serveReleases(page)
+  await page.goto('/audio')
+  const size = (name: string) =>
+    page.getByRole('heading', { name, exact: true }).evaluate(e => parseFloat(getComputedStyle(e).fontSize))
+  expect(await size('Instruments')).toBeGreaterThan(await size('Moono'))
+})
+
 test('nothing moves on a small phone when the releases arrive', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await expectStill(page)

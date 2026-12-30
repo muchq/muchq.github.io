@@ -119,7 +119,8 @@ describe('AudioPage', () => {
   })
 
   it('needs one page of the list once everything on it is stable', async () => {
-    const page = [installerRelease(), ...NAMES.map(name => withApps(withLinux(release(`${name.toLowerCase()}-v1.0.1`))))]
+    const stable = (name: string) => withLinux(release(`${name.toLowerCase()}-v1.0.1`))
+    const page = [installerRelease(), ...INSTRUMENTS.map(name => withApps(stable(name))), ...EFFECTS.map(stable)]
     const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
@@ -144,21 +145,36 @@ describe('AudioPage', () => {
     const at = 'https://github.com/muchq/MoonBase/releases/download/moono-v1.1.0/Moono-1.1.0-app'
     await waitFor(() => expect(app('Moono', 'Mac')).toHaveAttribute('href', `${at}.zip`))
     expect(app('Moono', 'Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
-    expect(entry('Moono').getByText(/^1\.1\.0 beta · /)).toBeInTheDocument()
+    expect(entry('Moono').getByText(/^1\.1\.0 beta · [^·]*$/)).toBeInTheDocument()
     expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono', '1.0.1'))
     expect(download('Moono', 'Linux')).toHaveAttribute('href', LINUX('Moono'))
-    for (const name of INSTRUMENTS.slice(1)) expect(app(name, 'Mac')).toHaveAttribute('href', ON_GITHUB(name))
+    for (const name of INSTRUMENTS.slice(1)) {
+      expect(app(name, 'Mac')).toHaveAttribute('href', ON_GITHUB(name))
+      expect(app(name, 'Linux')).toHaveAttribute('href', ON_GITHUB(name))
+    }
     for (const name of EFFECTS) expect(app(name, 'Mac')).toBeNull()
+  })
+
+  it('puts the instruments before the effects', () => {
+    serveReleases([])
+    open()
+    expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(NAMES)
   })
 
   it('says how to play without a DAW, and how each installer gets a beta', () => {
     serveReleases([])
     open()
     const after = (heading: string) => screen.getByRole('heading', { name: heading }).nextElementSibling
-    expect(after('Playing without a DAW')).toHaveTextContent(/On a Mac, .*Applications.* On Linux, .*ALSA/)
-    const main = screen.getByRole('main')
-    expect(main).toHaveTextContent('choose Beta in MuchQ Installer')
-    expect(main).toHaveTextContent('add --beta')
+    expect(after('Playing without a DAW')).toHaveTextContent(/On a Mac, .*Applications.* On Linux, .*such as Moono.*ALSA/)
+    expect(after('Installing on a Mac')).toHaveTextContent('choose Beta in MuchQ Installer')
+    const linux = screen.getByText(/still a beta, add/)
+    expect(linux).toHaveTextContent('--beta')
+    expect(screen.getByRole('heading', { name: 'Installing on Linux' }).compareDocumentPosition(linux)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+    expect(screen.getByRole('heading', { name: 'Playing without a DAW' }).compareDocumentPosition(linux)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING
+    )
   })
 
   it('says what each system needs, and how to install and remove there', () => {

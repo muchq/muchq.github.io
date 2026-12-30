@@ -229,8 +229,8 @@ const AudioPage = () => {
             For one that is still a beta, add <code>--beta</code>.
           </p>
           <p>
-            If your terminal can’t find it, log out and in again. With nothing after it, <code>muchq-plugins</code> lists
-            every plug-in and what is installed. To update all that it installed:
+            If your terminal can’t find <code>muchq-plugins</code>, log out and in again. On its own, it lists every
+            plug-in and what is installed. To update all that it installed:
           </p>
           <pre>
             <code>muchq-plugins update</code>
@@ -252,8 +252,9 @@ const AudioPage = () => {
           </p>
           <h2>Playing without a DAW</h2>
           <p>
-            The instruments are apps too, with the same presets. On a Mac, unzip the app, move it to your Applications
-            folder and open it. On Linux, unpack it and run it. It needs ALSA as well, which desktops already have.
+            The instruments are apps too, for the same systems. On a Mac, unzip the app, move it to your Applications
+            folder and open it. On Linux, unpack it and run the file inside, such as <code>Moono</code>. It needs what the
+            plug-ins do, and ALSA, which desktops already have.
           </p>
           <p>
             Each plays every MIDI keyboard you plug in. Without one, click its piano or use your computer’s keys.

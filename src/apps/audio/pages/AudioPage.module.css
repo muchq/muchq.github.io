@@ -59,15 +59,7 @@
 .group > h2 {
   margin: 0;
   padding: 1.5rem 0;
-  font-size: clamp(1.7rem, 5vw, 2.4rem);
-}
-
-.apps {
-  margin-top: 1.25rem;
-}
-
-.apps p {
-  margin: 0;
+  font-size: 2.4rem;
 }
 
 .entry {
@@ -93,6 +85,14 @@
 
 .words p {
   margin: 0.75rem 0;
+}
+
+.apps {
+  margin-top: 1.25rem;
+}
+
+.apps p {
+  margin: 0;
 }
 
 .words .kind {
