@@ -131,10 +131,25 @@ describe('AudioPage', () => {
     const main = screen.getByRole('main')
     expect(main).toHaveTextContent(/macOS 26 or later/)
     expect(main).toHaveTextContent(/Ubuntu 22\.04 or Debian 12/)
-    for (const heading of ['Installing on Linux', 'Removing on Linux']) {
-      expect(screen.getByRole('heading', { name: heading }).nextElementSibling).toHaveTextContent('~/.vst3')
-    }
-    expect(screen.getByText('mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3')).toBeInTheDocument()
+    expect(Array.from(main.querySelectorAll('pre'), pre => pre.textContent)).toEqual([
+      [
+        'mkdir -p ~/.local/bin',
+        'wget -nv -O ~/.local/bin/muchq-plugins https://raw.githubusercontent.com/muchq/MoonBase/main/domains/media/apps/installer_linux/muchq-plugins',
+        'chmod +x ~/.local/bin/muchq-plugins',
+      ].join('\n'),
+      'muchq-plugins install moono trucks',
+      'muchq-plugins update',
+      'mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3',
+      'muchq-plugins remove moono',
+    ])
+  })
+
+  it('leads from the top of the page to the Linux instructions', () => {
+    serveReleases([[]])
+    open()
+    const link = screen.getByRole('link', { name: 'muchq-plugins' })
+    const target = document.getElementById(link.getAttribute('href')!.slice(1))
+    expect(target).toHaveTextContent('Installing on Linux')
   })
 
   it('says which version, when, how big, and that a beta is a beta', async () => {

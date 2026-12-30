@@ -168,6 +168,16 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       expect(await logo.evaluate(e => getComputedStyle(e).outlineStyle)).toBe('auto')
     })
 
+    test('the link for Linux lands on its instructions, clear of the nav', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      await page.getByRole('link', { name: 'muchq-plugins', exact: true }).click()
+      const heading = page.getByRole('heading', { name: 'Installing on Linux' })
+      const nav = (await page.getByRole('navigation').boundingBox())!
+      await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(nav.height + 80)
+      expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(nav.height)
+    })
+
     test('a link to one plug-in lands on it, clear of the nav', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio#trucks')

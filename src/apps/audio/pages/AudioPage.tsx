@@ -9,6 +9,11 @@ import styles from './AudioPage.module.css'
 /** The app's release tag prefix, and its directory in MoonBase. */
 const INSTALLER = 'installer_mac'
 
+const LINUX_INSTALLER = 'installer_linux'
+const GET_LINUX_INSTALLER = `mkdir -p ~/.local/bin
+wget -nv -O ~/.local/bin/muchq-plugins https://raw.githubusercontent.com/muchq/MoonBase/main/domains/media/apps/${LINUX_INSTALLER}/muchq-plugins
+chmod +x ~/.local/bin/muchq-plugins`
+
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
@@ -142,7 +147,10 @@ const AudioPage = () => {
         </header>
         <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
           <h2 id="installer-name">MuchQ Installer</h2>
-          <p>A Mac app that installs, updates and removes them all. On Linux, download each one below.</p>
+          <p>
+            A Mac app that installs, updates and removes them all. On Linux, <a href="#linux">muchq-plugins</a> does the
+            same from a terminal.
+          </p>
           <a className={styles.download} href={downloadUrl('MuchQ Installer', releases.get(INSTALLER)?.mac)}>
             Download MuchQ Installer
           </a>
@@ -171,17 +179,39 @@ const AudioPage = () => {
             Or download a plug-in on its own above. Open the package and follow it. It installs both formats for you
             alone, without a password. Then restart your DAW.
           </p>
-          <h2>Installing on Linux</h2>
+          <h2 id="linux">Installing on Linux</h2>
           <p>
-            Unpack the download into <code>~/.vst3</code>, then rescan in your DAW. In a terminal, with the
-            download’s name for <code>FILE</code>:
+            <code>muchq-plugins</code> installs, updates and removes the plug-ins from a terminal. It needs Python 3.10,
+            which desktops already have. To get it:
+          </p>
+          <pre>
+            <code>{GET_LINUX_INSTALLER}</code>
+          </pre>
+          <p>Install the plug-ins you want by name, then rescan in your DAW:</p>
+          <pre>
+            <code>muchq-plugins install moono trucks</code>
+          </pre>
+          <p>
+            If your terminal can’t find it, log out and in again. With nothing after it, <code>muchq-plugins</code> lists
+            every plug-in and what is installed. To update all that it installed:
+          </p>
+          <pre>
+            <code>muchq-plugins update</code>
+          </pre>
+          <p>
+            Or download a plug-in on its own above and unpack it into <code>~/.vst3</code>, with the download’s name for{' '}
+            <code>FILE</code>:
           </p>
           <pre>
             <code>mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3</code>
           </pre>
           <p>
-            To update, do the same with the new version. The plug-ins need X11 or XWayland, FreeType and Fontconfig,
-            which desktops already have.
+            <code>muchq-plugins</code> leaves alone any you unpacked yourself. To have it look after one, delete that
+            from <code>~/.vst3</code> and install it again. Your presets stay.
+          </p>
+          <p>The plug-ins need X11 or XWayland, FreeType and Fontconfig, which desktops already have.</p>
+          <p className={styles.links}>
+            <Source id={LINUX_INSTALLER} name="muchq-plugins" />
           </p>
           <h2>Removing on a Mac</h2>
           <p>
@@ -193,7 +223,13 @@ const AudioPage = () => {
           </p>
           <h2>Removing on Linux</h2>
           <p>
-            Delete the plug-in from <code>~/.vst3</code>, then rescan in your DAW. Your presets stay.
+            Name the plug-in, then rescan in your DAW. Your presets stay.
+          </p>
+          <pre>
+            <code>muchq-plugins remove moono</code>
+          </pre>
+          <p>
+            If you unpacked it yourself, delete it from <code>~/.vst3</code> instead.
           </p>
           <h2>Something wrong?</h2>
           <p>

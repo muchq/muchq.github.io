@@ -189,6 +189,7 @@
 }
 
 .links a,
+.words p a,
 .help a {
   color: #cbbcff;
 }
@@ -200,6 +201,7 @@
 }
 
 .help h2 {
+  scroll-margin-top: 80px;
   margin: 0 0 0.5rem;
   font-size: 1.3rem;
 }
