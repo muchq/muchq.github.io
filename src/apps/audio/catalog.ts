@@ -1,4 +1,5 @@
 import billionaire from './images/billionaire.webp'
+import hopscotch from './images/hopscotch.webp'
 import moono from './images/moono.webp'
 import moonquake from './images/moonquake.webp'
 import panini from './images/panini.webp'
@@ -103,5 +104,14 @@ export const PLUGINS: Plugin[] = [
     description: 'From a little warmth to fully burnt: tape, tube, clip and fold. The harder it is driven, the browner its toast.',
     image: { src: toasty, width: 1248, height: 1056, alt: 'Toasty’s editor, with bread browning in a toaster' },
     clips: ['Before', 'Golden Brown', 'Smoke Alarm'],
+  },
+  {
+    id: 'hopscotch',
+    name: 'Hopscotch',
+    kind: 'Delay',
+    description:
+      'An echo that keeps to the song’s tempo. Each repeat is a square chalked where it lands, as big as it is loud, and a stone hops from one to the next.',
+    image: { src: hopscotch, width: 1280, height: 949, alt: 'Hopscotch’s editor, with ten chalk squares getting smaller' },
+    clips: ['Before', 'Side to Side', 'Dub Chamber'],
   },
 ]

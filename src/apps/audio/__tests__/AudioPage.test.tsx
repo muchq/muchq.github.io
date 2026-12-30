@@ -5,7 +5,7 @@ import App from '@/App'
 import { PLUGINS, clipUrl } from '../catalog'
 import { installerRelease, release, serveReleases, withLinux } from './fakeReleases'
 
-const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka', 'Squish', 'Panini', 'Toasty']
+const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch']
 
 const open = (path = '/audio') =>
   render(

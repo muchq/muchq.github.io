@@ -67,7 +67,7 @@ PRESETS = {
             [(1, 0.9, (0.001, 6, 0, 3.5)), (7, 0.24, (0.001, 2.2, 0, 2)), (4.004, 0.4, (0.001, 4, 0, 3)), (3, 0.16, (0.001, 1.2, 0, 1))],
             level=-3, spread=0.9, velocity=0.8, rate=4, lfo_spread=0.4,
         ),
-        # Its second LFO is synced. A plug-in hears no tempo here, so this is that at 174 BPM.
+        # Its second LFO is synced. Plug-ins hear no tempo here, so this is that at 174 BPM.
         "Serpent Bass": operators(
             8,
             [(1, 1, HELD), (1, 0.65, HELD, 1), (2.009, 0.45, HELD), (1, 0.5, HELD, 2)],
@@ -100,6 +100,11 @@ PRESETS = {
     "Toasty": {
         "Golden Brown": dict(drive=14, shape=1, tone=9000),
         "Smoke Alarm": dict(drive=36, shape=2),
+    },
+    # `note` is the length it syncs to: 5 is a dotted quarter, and 9 an eighth.
+    "Hopscotch": {
+        "Side to Side": dict(note=9, feedback=0.55, low_cut=180, high_cut=7000, ping_pong=1),
+        "Dub Chamber": dict(note=5, feedback=0.78, low_cut=300, high_cut=1800, mix=0.45),
     },
     "Quokka": {
         "Streaming Master": dict(threshold=-6),
@@ -225,7 +230,10 @@ def loops(bundles):
     )
     bass = play(bundles, "Moono", "Acid Bass", bpm, beats, bars(line([33, 0, 33, 45, 0, 33, 36, 0, 33, 0, 31, 33, 0, 43, 45, 0])))
     keys = play(bundles, "Billionaire", "Electric Piano", bpm, beats, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS[:3]) for at, n, v in ((0, 2, 100), (2.5, 1, 75))])
+    # At the 120 BPM a plug-in assumes when it hears no tempo, with gaps for the echoes.
+    stabs = [(s, 0.4, CHORDS[c], v) for s, c, v in ((0, 0, 110), (1.5, 0, 80), (4, 1, 110), (5.5, 1, 80), (8, 2, 110))]
     return {
+        "stabs": at_peak(play(bundles, "Billionaire", "Electric Piano", 120, 13, stabs), -12),
         "drums": at_peak(sum(drums), -3),
         # Toasty's drive is matched in loudness for peaks around here.
         "keys": at_peak(keys, -12),
@@ -235,7 +243,7 @@ def loops(bundles):
 
 def effects(bundles):
     sources = loops(bundles)
-    for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys")):
+    for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys"), ("Hopscotch", "stabs")):
         yield plugin.lower(), "Before", sources[source]
         for preset in PRESETS[plugin]:
             yield plugin.lower(), preset, load(bundles, plugin, preset)(sources[source], RATE)

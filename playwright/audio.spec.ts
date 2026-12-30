@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish', 'panini', 'toasty'].map(id => ({
+      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -33,11 +33,11 @@ const expectStill = async (page: Page) => {
         return [x, y, height].map(Math.round)
       })
     )
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(10)
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
   arrive()
-  await expect(page.getByText('1.0.0 beta')).toHaveCount(19)
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(21)
   expect(await places()).toEqual(before)
 }
 
@@ -53,7 +53,7 @@ test('every clip is a sound the browser can play', async ({ page }) => {
   await page.goto('/audio')
   // By name, since a playing one is no longer a "Play" button.
   const names = await page.getByRole('button', { name: /^Play / }).evaluateAll(all => all.map(e => e.getAttribute('aria-label')!))
-  expect(names).toHaveLength(25)
+  expect(names).toHaveLength(28)
   for (const name of names) {
     const loaded = page.waitForResponse(/\.mp3/)
     await page.getByRole('button', { name, exact: true }).click()
@@ -82,7 +82,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(19)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(21)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
