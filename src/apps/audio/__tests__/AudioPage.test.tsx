@@ -3,9 +3,11 @@ import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { PLUGINS, clipUrl } from '../catalog'
-import { installerRelease, release, serveReleases, withLinux } from './fakeReleases'
+import { installerRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
 
-const NAMES = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch']
+const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks']
+const EFFECTS = ['Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch', 'Belfry']
+const NAMES = [...INSTRUMENTS, ...EFFECTS]
 
 const open = (path = '/audio') =>
   render(
@@ -117,12 +119,46 @@ describe('AudioPage', () => {
   })
 
   it('needs one page of the list once everything on it is stable', async () => {
-    const page = [installerRelease(), ...NAMES.map(name => withLinux(release(`${name.toLowerCase()}-v1.0.1`)))]
+    const page = [installerRelease(), ...NAMES.map(name => withApps(withLinux(release(`${name.toLowerCase()}-v1.0.1`))))]
     const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
     await act(async () => {})
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['Instruments', INSTRUMENTS],
+    ['Effects', EFFECTS],
+  ])('groups the %s', (heading, names) => {
+    serveReleases([])
+    open()
+    const group = within(screen.getByRole('region', { name: heading }))
+    expect(group.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(names)
+  })
+
+  it('offers each instrument as an app, while its plug-in stays on the stable release', async () => {
+    serveReleases([[withApps(withLinux(release('moono-v1.1.0', { prerelease: true }))), withLinux(release('moono-v1.0.1'))]])
+    open()
+    const app = (name: string, system: string) => entry(name).queryByRole('link', { name: `Download ${name} app for ${system}` })
+    const at = 'https://github.com/muchq/MoonBase/releases/download/moono-v1.1.0/Moono-1.1.0-app'
+    await waitFor(() => expect(app('Moono', 'Mac')).toHaveAttribute('href', `${at}.zip`))
+    expect(app('Moono', 'Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
+    expect(entry('Moono').getByText(/^1\.1\.0 beta · /)).toBeInTheDocument()
+    expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono', '1.0.1'))
+    expect(download('Moono', 'Linux')).toHaveAttribute('href', LINUX('Moono'))
+    for (const name of INSTRUMENTS.slice(1)) expect(app(name, 'Mac')).toHaveAttribute('href', ON_GITHUB(name))
+    for (const name of EFFECTS) expect(app(name, 'Mac')).toBeNull()
+  })
+
+  it('says how to play without a DAW, and how each installer gets a beta', () => {
+    serveReleases([])
+    open()
+    const after = (heading: string) => screen.getByRole('heading', { name: heading }).nextElementSibling
+    expect(after('Playing without a DAW')).toHaveTextContent(/On a Mac, .*Applications.* On Linux, .*ALSA/)
+    const main = screen.getByRole('main')
+    expect(main).toHaveTextContent('choose Beta in MuchQ Installer')
+    expect(main).toHaveTextContent('add --beta')
   })
 
   it('says what each system needs, and how to install and remove there', () => {

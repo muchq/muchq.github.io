@@ -33,6 +33,17 @@ export const withLinux = (mac: ReturnType<typeof release>) => {
   }
 }
 
+/** Adds the apps, which an instrument's releases have had since 1.1.0. */
+export const withApps = (plugin: ReturnType<typeof release>) => {
+  const url = plugin.html_url.replace('/tag/', '/download/')
+  const [, id, version] = /([^/]+)-v([^/]+)$/.exec(url)!
+  const app = (end: string) => {
+    const name = `${id[0].toUpperCase()}${id.slice(1)}-${version}-app${end}`
+    return { name, size: 5000000, browser_download_url: `${url}/${name}` }
+  }
+  return { ...plugin, assets: [app('-linux-x86_64.tar.gz'), app('.zip'), ...plugin.assets] }
+}
+
 /** The installer app's release, which has a .zip where a plug-in has a .pkg. */
 export const installerRelease = (version = '1.0.0', over: Record<string, unknown> = {}) => {
   const tag = `installer_mac-v${version}`

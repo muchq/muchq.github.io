@@ -4,7 +4,8 @@ const PER_PAGE = 100
 // GitHub allows an anonymous visitor 60 requests an hour.
 const MAX_PAGES = 5
 
-export type System = 'mac' | 'linux'
+/** What a file is for: a system's plug-in, or the app of it that needs no DAW. */
+export type System = 'mac' | 'linux' | 'macApp' | 'linuxApp'
 
 /** One system's file, and the release it came from. */
 export interface Release {
@@ -45,6 +46,8 @@ const isBetter = (a: Release, b: Release | undefined) =>
 const ENDINGS: Record<System, string[]> = {
   mac: ['.pkg', '.zip'],
   linux: ['-linux-x86_64.tar.gz'],
+  macApp: ['-app.zip'],
+  linuxApp: ['-app-linux-x86_64.tar.gz'],
 }
 
 const parse = (release: GitHubRelease, version: string, system: System): Release | null => {

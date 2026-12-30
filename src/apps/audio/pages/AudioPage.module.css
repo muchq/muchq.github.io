@@ -14,7 +14,8 @@
 }
 
 .page h1,
-.page h2 {
+.page h2,
+.page h3 {
   color: #fff;
   font-weight: 300;
   line-height: 1.2;
@@ -55,6 +56,20 @@
   padding-bottom: 2.5rem;
 }
 
+.group > h2 {
+  margin: 0;
+  padding: 1.5rem 0;
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+}
+
+.apps {
+  margin-top: 1.25rem;
+}
+
+.apps p {
+  margin: 0;
+}
+
 .entry {
   display: grid;
   gap: 1.25rem;
@@ -70,7 +85,8 @@
   border-radius: 10px;
 }
 
-.words h2 {
+.words h2,
+.words h3 {
   margin: 0;
   font-size: 2rem;
 }

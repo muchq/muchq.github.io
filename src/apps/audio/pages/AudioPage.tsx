@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navigation from '@/shared/components/Navigation'
-import { PLUGINS, clipUrl, type Plugin } from '../catalog'
+import { EFFECTS, INSTRUMENTS, clipUrl, type Plugin } from '../catalog'
 import { REPO_URL, fetchReleases, type Release, type Releases, type System, type SystemReleases } from '../releases'
 import { useClip } from '../useClip'
 import styles from './AudioPage.module.css'
@@ -24,7 +24,8 @@ const SYSTEMS: Array<[System, string]> = [
 
 const WANTED: Record<string, System[]> = {
   [INSTALLER]: ['mac'],
-  ...Object.fromEntries(PLUGINS.map(p => [p.id, SYSTEMS.map(([system]) => system)])),
+  ...Object.fromEntries(EFFECTS.map(p => [p.id, ['mac', 'linux']])),
+  ...Object.fromEntries(INSTRUMENTS.map(p => [p.id, ['mac', 'linux', 'macApp', 'linuxApp']])),
 }
 
 // GitHub's own list until the file is known. Its search needs the quoted name:
@@ -32,13 +33,13 @@ const WANTED: Record<string, System[]> = {
 const downloadUrl = (name: string, release?: Release) =>
   release?.downloadUrl ?? `${REPO_URL}/releases?q=${encodeURIComponent(`"${name}"`)}`
 
+const described = ({ version, beta, publishedAt }: Release) => `${version}${beta ? ' beta' : ''} · ${day(publishedAt)}`
+
 // Takes the same room whether or not the release is known.
 const About = ({ name, release }: { name: string; release?: Release }) => (
   <>
     <p className={styles.meta}>
-      {release
-        ? `${release.version}${release.beta ? ' beta' : ''} · ${day(release.publishedAt)} · ${megabytes(release.size)}`
-        : 'From GitHub Releases'}
+      {release ? `${described(release)} · ${megabytes(release.size)}` : 'From GitHub Releases'}
     </p>
     <p className={styles.links}>
       {release ? (
@@ -63,13 +64,31 @@ const Source = ({ id, name }: { id: string; name: string }) => (
   </a>
 )
 
+// One release holds both apps.
+const Apps = ({ name, releases }: { name: string; releases?: SystemReleases }) => (
+  <div className={styles.apps}>
+    <p>
+      No DAW? Play it as an app for{' '}
+      <a href={downloadUrl(name, releases?.macApp)} aria-label={`Download ${name} app for Mac`}>
+        Mac
+      </a>{' '}
+      or{' '}
+      <a href={downloadUrl(name, releases?.linuxApp)} aria-label={`Download ${name} app for Linux`}>
+        Linux
+      </a>
+    </p>
+    <p className={styles.meta}>{releases?.macApp ? described(releases.macApp) : 'From GitHub Releases'}</p>
+  </div>
+)
+
 interface EntryProps {
   plugin: Plugin
   releases?: SystemReleases
   clip: ReturnType<typeof useClip>
+  app: boolean
 }
 
-const PluginEntry = ({ plugin, releases, clip: { playing, toggle } }: EntryProps) => {
+const PluginEntry = ({ plugin, releases, clip: { playing, toggle }, app }: EntryProps) => {
   const { id, name, image } = plugin
   return (
     <article id={id} className={styles.entry} aria-labelledby={`${id}-name`}>
@@ -83,7 +102,7 @@ const PluginEntry = ({ plugin, releases, clip: { playing, toggle } }: EntryProps
       />
       <div className={styles.words}>
         <p className={styles.kind}>{plugin.kind}</p>
-        <h2 id={`${id}-name`}>{name}</h2>
+        <h3 id={`${id}-name`}>{name}</h3>
         <p>{plugin.description}</p>
         <div className={styles.clips} role="group" aria-label={`Hear ${name}`}>
           {plugin.clips.map(clip => {
@@ -115,6 +134,7 @@ const PluginEntry = ({ plugin, releases, clip: { playing, toggle } }: EntryProps
             </li>
           ))}
         </ul>
+        {app && <Apps name={name} releases={releases} />}
         <p className={styles.links}>
           <Source id={id} name={name} />
         </p>
@@ -137,18 +157,33 @@ const AudioPage = () => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [hash])
 
+  const group = (heading: string, plugins: Plugin[]) => (
+    <section className={styles.group} aria-labelledby={heading.toLowerCase()}>
+      <h2 id={heading.toLowerCase()}>{heading}</h2>
+      {plugins.map(plugin => (
+        <PluginEntry
+          key={plugin.id}
+          plugin={plugin}
+          releases={releases.get(plugin.id)}
+          clip={clip}
+          app={plugins === INSTRUMENTS}
+        />
+      ))}
+    </section>
+  )
+
   return (
     <div className={styles.page}>
       <Navigation appName="Audio" />
       <main className={styles.content}>
         <header className={styles.header}>
           <h1>Audio plug-ins</h1>
-          <p>Synths, drums and effects for your DAW. Free, for Mac and Linux.</p>
+          <p>Instruments and effects for your DAW. The instruments also play without one. Free, for Mac and Linux.</p>
         </header>
         <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
           <h2 id="installer-name">MuchQ Installer</h2>
           <p>
-            A Mac app that installs, updates and removes them all. On Linux, <a href="#linux">muchq-plugins</a> does the
+            A Mac app that installs, updates and removes the plug-ins. On Linux, <a href="#linux">muchq-plugins</a> does the
             same from a terminal.
           </p>
           <a className={styles.download} href={downloadUrl('MuchQ Installer', releases.get(INSTALLER)?.mac)}>
@@ -159,9 +194,8 @@ const AudioPage = () => {
             <Source id={INSTALLER} name="MuchQ Installer" />
           </p>
         </section>
-        {PLUGINS.map(plugin => (
-          <PluginEntry key={plugin.id} plugin={plugin} releases={releases.get(plugin.id)} clip={clip} />
-        ))}
+        {group('Instruments', INSTRUMENTS)}
+        {group('Effects', EFFECTS)}
         <section className={styles.help}>
           <h2>What you need</h2>
           <dl className={styles.needs}>
@@ -173,7 +207,7 @@ const AudioPage = () => {
           <h2>Installing on a Mac</h2>
           <p>
             Unzip MuchQ Installer, move it to your Applications folder and open it. Install the plug-ins you want, then
-            restart your DAW to load them.
+            restart your DAW to load them. For one that is still a beta, choose Beta in MuchQ Installer.
           </p>
           <p>
             Or download a plug-in on its own above. Open the package and follow it. It installs both formats for you
@@ -191,6 +225,9 @@ const AudioPage = () => {
           <pre>
             <code>muchq-plugins install moono trucks</code>
           </pre>
+          <p>
+            For one that is still a beta, add <code>--beta</code>.
+          </p>
           <p>
             If your terminal can’t find it, log out and in again. With nothing after it, <code>muchq-plugins</code> lists
             every plug-in and what is installed. To update all that it installed:
@@ -212,6 +249,14 @@ const AudioPage = () => {
           <p>The plug-ins need X11 or XWayland, FreeType and Fontconfig, which desktops already have.</p>
           <p className={styles.links}>
             <Source id={LINUX_INSTALLER} name="muchq-plugins" />
+          </p>
+          <h2>Playing without a DAW</h2>
+          <p>
+            The instruments are apps too, with the same presets. On a Mac, unzip the app, move it to your Applications
+            folder and open it. On Linux, unpack it and run it. It needs ALSA as well, which desktops already have.
+          </p>
+          <p>
+            Each plays every MIDI keyboard you plug in. Without one, click its piano or use your computer’s keys.
           </p>
           <h2>Removing on a Mac</h2>
           <p>
