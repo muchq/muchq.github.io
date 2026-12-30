@@ -50,11 +50,13 @@ PRESETS = {
         "Acid Bass": dict(cutoff=320, resonance=0.78, decay=0.22, sustain=0, release=0.08, glide=0.06, envelope_cutoff=3),
         "Wobble Bass": dict(sub_level=0.6, cutoff=350, resonance=0.5, sustain=1, rate=3, lfo_cutoff=2.2, envelope_cutoff=0),
         "Pulse Lead": dict(wave=1, width=0.6, glide=0.05, cutoff=4500, resonance=0.2, sustain=0.8, rate=5.2, lfo_tune=0.12, lfo_width=0.08),
+        "Dub Chime": dict(wave=1, width=0.5, cutoff=700, resonance=0.45, attack=0.002, decay=0.18, sustain=0, release=0.18, envelope_cutoff=2.5, delay_on=1, delay_feedback=0.6, delay_ping_pong=1, delay_mix=0.4, reverb_on=1, reverb_size=18, reverb_decay=3, reverb_mix=0.2),
     },
     "Polymoon": {
         "Warm Pad": dict(interval=0.1, cutoff=700, attack=0.8, sustain=0.9, release=1.8, attack_2=1.5, release_2=1.8, stereo=0.5, spread=0.8, lfo_cutoff=0.4, envelope_2_cutoff=1.2),
         "Electric Keys": dict(wave=2, wave_2=2, interval=12, level_2=0.35, cutoff=2200, attack=0.002, decay=1.8, sustain=0, release=0.35, decay_2=0.3, sustain_2=0, velocity=0.9, rate=4.5, lfo_spread=0.4, envelope_2_level_2=0.5),
         "Trance Pluck": dict(retrigger=1, unison=6, detune=18, interval=12, level_2=0.6, filter_slope=1, cutoff=600, resonance=0.15, attack=0.001, decay=0.6, sustain=0, release=0.35, attack_2=0.001, decay_2=0.22, sustain_2=0, spread=0.5, stereo=0.8, envelope_2_cutoff=4.2),
+        "Moonlit Keys": dict(wave=2, wave_2=1, level_2=0.35, interval=12, cutoff=1600, attack=0.003, decay=0.9, sustain=0, release=0.5, stereo=0.4, delay_on=1, delay_feedback=0.45, delay_ping_pong=1, delay_mix=0.3, reverb_on=1, reverb_mix=0.2),
     },
     "Billionaire": {
         "Electric Piano": operators(
@@ -76,6 +78,11 @@ PRESETS = {
             shape=3, run=2, rate=2.6, lfo_cutoff=-1.3, lfo_level_3=0.2,
             shape_2=5, rate_2=1.45, lfo_2_cutoff=0.5, lfo_2_tone=0.7, lfo_2_level_4=0.25, lfo_2_level_3=0.25,
         ),
+        "Rainy Piano": operators(
+            4,
+            [(1, 1, (0.001, 3, 0, 0.4)), (1, 0.3, (0.001, 1.5, 0, 0.3)), (1.004, 0.75, (0.001, 2.2, 0, 0.4)), (14, 0.22, (0.001, 0.25, 0, 0.2))],
+            level=-2, velocity=0.85, spread=0.4, delay_on=1, delay_feedback=0.45, delay_ping_pong=1, delay_mix=0.3, reverb_on=1, reverb_mix=0.25,
+        ),
     },
     "Moonquake": {
         "Garage Knock": dict(harmonics=0.6, tune=61.7, drop=30, drop_time=0.05, drop_curve=0.3, hold=0.02, decay=0.2, decay_curve=0.4, click_type=0, click=0.6, click_tone=1200, click_decay=0.02),
@@ -89,6 +96,12 @@ PRESETS = {
         "808 Clap": dict(level=0, noise_level=0.85, noise_type=2, noise_slope=0, noise_cutoff=1000, noise_resonance=0.35, noise_hits=4, noise_gap=0.01, noise_decay=0.22, noise_curve=0.8, metal_level=0, drive=4),
         "808 Boom": dict(noise_level=0, metal_level=0, boom_level=0.65, boom_pitch=65.41, boom_drop=18, boom_drop_time=0.03, boom_decay=1.6, boom_curve=0.3, key_track=1),
         "Trick Bag": dict(level=0, noise_level=0.6, noise_cutoff=1800, noise_type=2, noise_decay=0.09, metal_level=0.45, metal_kind=3, metal_cutoff=1500, metal_decay=0.12, shell_material=2, shell_mix=0.6, shell_pitch=500, shell_ring=0.25, shape=4, run=2, rate=0.05, lfo_shell_pitch=1.8, lfo_noise_cutoff=1.5, lfo_metal_pitch=14),
+    },
+    # These play the recording it opens with. `echo_sync` 8 is a dotted eighth.
+    "Magpie": {
+        "In the Chapel": dict(reverb=0.5, reverb_size=14, reverb_decay=2.8),
+        "Eighths": dict(decay=0.4, sustain=0, echo=0.6, echo_sync=8, echo_feedback=0.45, reverb=0.15),
+        "Slow Dawn": dict(loop=1, attack=0.9, release=1.5, cutoff=2500, reverb=0.6, reverb_size=26, reverb_decay=5, velocity_cutoff=1.5),
     },
     "Squish": {
         "Drum Snap": dict(ratio=4, knee=3, attack=0.03, release=0.08, low_cut=80, makeup=4),
@@ -200,14 +213,18 @@ def synths(bundles):
     yield clip("Moono", "Wobble Bass", 90, 9, [(0, 1.9, 45, 110), (2, 1.9, 48, 110), (4, 1.9, 43, 110), (6, 2, 45, 110)])
     lead = [(0, 1.5, 69), (1.5, 0.5, 72), (2, 1, 76), (3, 1, 74), (4, 1.5, 72), (5.5, 0.5, 71), (6, 2.5, 69)]
     yield clip("Moono", "Pulse Lead", 100, 10, [(*note, 100) for note in lead])
+    # Synced delays are at the 120 BPM a plug-in assumes when it hears no tempo.
+    yield clip("Moono", "Dub Chime", 120, 15, [(s, 0.25, p, v) for s, p, v in [(0, 57, 110), (1.5, 60, 85), (4, 64, 110), (5.5, 62, 85), (8, 57, 110), (9.5, 55, 85), (10, 60, 100)]])
 
     yield clip("Polymoon", "Warm Pad", 80, 11, [(i * 2, 2, c, 90) for i, c in enumerate(CHORDS)])
     yield clip("Polymoon", "Electric Keys", 92, 10, [(i * 2 + at, 0.9 if at else 1.4, c, v) for i, c in enumerate(CHORDS) for at, v in ((0, 100), (1.5, 70))])
     yield clip("Polymoon", "Trance Pluck", 138, 18, [(i * 4 + s, 0.2, c, v) for i, c in enumerate(PLUCKS) for s, _, _, v in steps("X.xX..x.X.xX.xx.")])
+    yield clip("Polymoon", "Moonlit Keys", 120, 18, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 1.4, 100), (2.5, 0.4, 70))])
 
     yield clip("Billionaire", "Electric Piano", 84, 10, [(i * 2 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 1.3, 105), (1.5, 0.45, 65))])
     yield clip("Billionaire", "Crystal Bell", 90, 10, [(i * 0.5, 1, p, 100 - 8 * (i % 3)) for i, p in enumerate([76, 83, 88, 81, 84, 91, 79, 86, 83, 88, 76, 84])])
     yield clip("Billionaire", "Serpent Bass", 174, 17, [(s, n, p, 110) for s, n, p in [(0, 1.4, 29), (1.5, 0.9, 29), (2.5, 1.4, 32), (4, 2.4, 29), (6.5, 1.4, 27), (8, 1.4, 29), (9.5, 0.9, 41), (10.5, 1.4, 32), (12, 4, 29)]])
+    yield clip("Billionaire", "Rainy Piano", 120, 18, [(i * 4 + at, n, p, v) for i, c in enumerate(CHORDS) for at, n, p, v in ((0, 1.8, c, 105), (2, 0.4, c[2] + 12, 75), (2.5, 0.4, c[3] + 12, 65))])
 
     yield clip("Moonquake", "Garage Knock", 130, 9, steps("X.....x...X....." * 2))
     yield clip("Moonquake", "Psy Kick", 145, 12, steps("X...X...X...X..." * 2 + "X...X...X.X.X.XX"))
@@ -218,6 +235,10 @@ def synths(bundles):
     kit = [(preset, [(s + bar * 4, *rest) for bar in (0, 1) for s, *rest in notes], gain) for preset, notes, gain in kit]
     yield "trucks", "808 Kit", sum(gain * play(bundles, "Trucks", preset, 96, 10, notes) for preset, notes, gain in kit)
     yield clip("Trucks", "Trick Bag", 104, 9, steps("X.xoX.xxXoxxX.xx" * 2))
+
+    yield clip("Magpie", "In the Chapel", 100, 12, [(i * 0.5, 0.5, p, 105 - 12 * (i % 3)) for i, p in enumerate([60, 67, 72, 64, 67, 76, 65, 69, 72, 62, 67, 71, 60, 64, 67, 72])])
+    yield clip("Magpie", "Eighths", 120, 16, [(s, 0.25, p, v) for s, p, v in [(0, 60, 110), (1, 67, 90), (2.5, 72, 100), (4, 57, 110), (5, 64, 90), (6.5, 69, 100), (8, 65, 110), (9, 72, 90), (10.5, 67, 100), (12, 60, 110)]])
+    yield clip("Magpie", "Slow Dawn", 80, 12, [(i * 2, 2, c, 95) for i, c in enumerate(CHORDS)])
 
 
 def loops(bundles):
@@ -234,7 +255,7 @@ def loops(bundles):
     )
     bass = play(bundles, "Moono", "Acid Bass", bpm, beats, bars(line([33, 0, 33, 45, 0, 33, 36, 0, 33, 0, 31, 33, 0, 43, 45, 0])))
     keys = play(bundles, "Billionaire", "Electric Piano", bpm, beats, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS[:3]) for at, n, v in ((0, 2, 100), (2.5, 1, 75))])
-    # At the 120 BPM a plug-in assumes when it hears no tempo, with gaps for the echoes.
+    # At 120 BPM for the synced delay, with gaps for the echoes.
     stabs = [(s, 0.4, CHORDS[c], v) for s, c, v in ((0, 0, 110), (1.5, 0, 80), (4, 1, 110), (5.5, 1, 80), (8, 2, 110))]
     return {
         "stabs": at_peak(play(bundles, "Billionaire", "Electric Piano", 120, 13, stabs), -12),

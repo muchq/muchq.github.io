@@ -1,6 +1,7 @@
 import belfry from './images/belfry.webp'
 import billionaire from './images/billionaire.webp'
 import hopscotch from './images/hopscotch.webp'
+import magpie from './images/magpie.webp'
 import moono from './images/moono.webp'
 import moonquake from './images/moonquake.webp'
 import panini from './images/panini.webp'
@@ -35,9 +36,9 @@ export const INSTRUMENTS: Plugin[] = [
     name: 'Moono',
     kind: 'Mono synth',
     description:
-      'One voice for basses and leads: an oscillator, a sub, a filter, two envelopes and an LFO. Drag the LFO or an envelope onto a knob to move it.',
-    image: { src: moono, width: 1280, height: 853, alt: 'Moono’s editor, with a ringed planet over its knobs' },
-    clips: ['Acid Bass', 'Wobble Bass', 'Pulse Lead'],
+      'One voice for basses and leads: an oscillator, a sub, a filter, two envelopes, an LFO, a delay and a reverb. Drag the LFO or an envelope onto a knob to move it.',
+    image: { src: moono, width: 1280, height: 879, alt: 'Moono’s editor, with a ringed planet over its knobs' },
+    clips: ['Acid Bass', 'Wobble Bass', 'Pulse Lead', 'Dub Chime'],
   },
   {
     id: 'polymoon',
@@ -45,17 +46,17 @@ export const INSTRUMENTS: Plugin[] = [
     kind: 'Poly synth',
     description:
       'Moono’s sound for chords: eight notes at once, two oscillators each, and an envelope of its own for the filter or anything else.',
-    image: { src: polymoon, width: 1280, height: 798, alt: 'Polymoon’s editor, playing a chord' },
-    clips: ['Warm Pad', 'Electric Keys', 'Trance Pluck'],
+    image: { src: polymoon, width: 1280, height: 856, alt: 'Polymoon’s editor, playing a chord' },
+    clips: ['Warm Pad', 'Electric Keys', 'Trance Pluck', 'Moonlit Keys'],
   },
   {
     id: 'billionaire',
     name: 'Billionaire',
     kind: 'FM synth',
     description:
-      'Electric pianos, bells, plucks and basses: four operators that modulate each other, then a filter and distortion.',
-    image: { src: billionaire, width: 1280, height: 837, alt: 'Billionaire’s editor, playing a note' },
-    clips: ['Electric Piano', 'Crystal Bell', 'Serpent Bass'],
+      'Electric pianos, bells, plucks and basses: four operators that modulate each other, then a filter, distortion, a delay and a reverb.',
+    image: { src: billionaire, width: 1280, height: 894, alt: 'Billionaire’s editor, playing a note' },
+    clips: ['Electric Piano', 'Crystal Bell', 'Serpent Bass', 'Rainy Piano'],
   },
   {
     id: 'moonquake',
@@ -72,6 +73,15 @@ export const INSTRUMENTS: Plugin[] = [
     description: 'Noise and metal, shaped until they are hats, cymbals, claps, booms and rattles.',
     image: { src: trucks, width: 1280, height: 889, alt: 'Trucks’ editor, with a skateboard riding a bouncing hit' },
     clips: ['808 Kit', 'Trick Bag'],
+  },
+  {
+    id: 'magpie',
+    name: 'Magpie',
+    kind: 'Sampler',
+    description:
+      'Drop a recording on it and play it across the keyboard, eight notes at a time, through a filter, a drive, an echo and a reverb. Until you do, it plays something shiny of its own, as in these clips.',
+    image: { src: magpie, width: 1280, height: 1182, alt: 'Magpie’s editor, with a magpie walking along a looped recording' },
+    clips: ['In the Chapel', 'Eighths', 'Slow Dawn'],
   },
 ]
 

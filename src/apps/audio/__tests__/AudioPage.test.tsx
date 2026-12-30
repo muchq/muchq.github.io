@@ -5,7 +5,7 @@ import App from '@/App'
 import { PLUGINS, clipUrl } from '../catalog'
 import { installerRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
 
-const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks']
+const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Magpie']
 const EFFECTS = ['Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch', 'Belfry']
 const NAMES = [...INSTRUMENTS, ...EFFECTS]
 
