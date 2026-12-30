@@ -79,7 +79,7 @@ export const INSTRUMENTS: Plugin[] = [
     name: 'Magpie',
     kind: 'Sampler',
     description:
-      'Drop a recording on it and play it across the keyboard, eight notes at a time, through a filter, a drive, an echo and a reverb. Until you do, it plays something shiny of its own, as in these clips.',
+      'Drop a WAV or AIFF on it and play it across the keyboard, eight notes at a time, through a filter, a drive, an echo and a reverb. Until you do, it plays something shiny of its own, as in these clips.',
     image: { src: magpie, width: 1280, height: 1182, alt: 'Magpie’s editor, with a magpie walking along a looped recording' },
     clips: ['In the Chapel', 'Eighths', 'Slow Dawn'],
   },
