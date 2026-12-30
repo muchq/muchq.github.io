@@ -57,6 +57,16 @@ describe('fetchReleases', () => {
     expect(found?.linux?.downloadUrl).toMatch(/Moono-1\.0\.1-linux-x86_64\.tar\.gz$/)
   })
 
+  it('offers the plug-in, not the app that comes with it', async () => {
+    const moono = withLinux(release('moono-v1.1.0'))
+    const app = (name: string) => ({ name, size: 1, browser_download_url: `https://github.com/${name}` })
+    const apps = [app('Moono-1.1.0-app-linux-x86_64.tar.gz'), app('Moono-1.1.0-app.zip')]
+    serveReleases([[{ ...moono, assets: [...apps, ...moono.assets] }]])
+    const found = (await fetchReleases({ moono: ['mac', 'linux'] })).get('moono')
+    expect(found?.mac?.downloadUrl).toMatch(/\/Moono-1\.1\.0\.pkg$/)
+    expect(found?.linux?.downloadUrl).toMatch(/\/Moono-1\.1\.0-linux-x86_64\.tar\.gz$/)
+  })
+
   it('offers Linux a beta while the only stable release is for Mac', async () => {
     serveReleases([[withLinux(release('moono-v1.0.1', { prerelease: true })), release('moono-v1.0.0')]])
     const moono = (await fetchReleases({ moono: ['mac', 'linux'] })).get('moono')
