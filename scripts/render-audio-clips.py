@@ -22,6 +22,7 @@ from mido import Message
 RATE = 48000
 OUT = Path(__file__).parent.parent / "src/apps/audio/clips"
 LOUDNESS = -16.0  # LUFS
+NEAR = 1.0  # How far short of it, in dB, nobody would notice.
 PEAK = -1.5  # dBFS, with room for what MP3 adds
 # Seconds rendered before the first note, and how many of them are kept. Sound on a file's
 # first sample can lose its attack as playback starts.
@@ -50,6 +51,7 @@ PRESETS = {
         "Acid Bass": dict(cutoff=320, resonance=0.78, decay=0.22, sustain=0, release=0.08, glide=0.06, envelope_cutoff=3),
         "Wobble Bass": dict(sub_level=0.6, cutoff=350, resonance=0.5, sustain=1, rate=3, lfo_cutoff=2.2, envelope_cutoff=0),
         "Pulse Lead": dict(wave=1, width=0.6, glide=0.05, cutoff=4500, resonance=0.2, sustain=0.8, rate=5.2, lfo_tune=0.12, lfo_width=0.08),
+        # Its width is 0.3 in MoonBase, but the knob starts at 0.5.
         "Dub Chime": dict(wave=1, width=0.5, cutoff=700, resonance=0.45, attack=0.002, decay=0.18, sustain=0, release=0.18, envelope_cutoff=2.5, delay_on=1, delay_feedback=0.6, delay_ping_pong=1, delay_mix=0.4, reverb_on=1, reverb_size=18, reverb_decay=3, reverb_mix=0.2),
     },
     "Polymoon": {
@@ -155,22 +157,22 @@ def unboxed(data):
     return data[8 : 8 + size], data[9 + size :]
 
 
-def load(bundles, plugin, preset):
-    """The plug-in with a preset loaded, through the state a DAW would save."""
+def load(bundles, plugin, settings):
+    """The plug-in with these settings, through the state a DAW would save."""
     found = pedalboard.load_plugin(str(bundles / f"{plugin}.vst3"))
     outer, _ = unboxed(found.raw_state)
     text = re.search(rb"<IComponent>(.*?)</IComponent>", outer).group(1)
     xml, rest = unboxed(from_text(text.decode()))
-    for name, value in PRESETS[plugin][preset].items():
+    for name, value in settings.items():
         xml, count = re.subn(rf'(id="{name}" value=")[^"]*'.encode(), rf"\g<1>{value}".encode(), xml)
         if count != 1:
             raise SystemExit(f"{plugin} has no {name}")
     found.raw_state = boxed(outer.replace(text, to_text(boxed(xml) + rest).encode()))
     saved = from_text(re.search(rb"<IComponent>(.*?)</IComponent>", found.raw_state).group(1).decode())
-    for name, value in PRESETS[plugin][preset].items():
+    for name, value in settings.items():
         kept = float(re.search(rf'id="{name}" value="([^"]*)'.encode(), saved).group(1))
         if abs(kept - value) > 0.01 * max(1, abs(value)):
-            raise SystemExit(f"{plugin} {preset}: {name} is {kept}, not {value}")
+            raise SystemExit(f"{plugin}: {name} is {kept}, not {value}")
     return found
 
 
@@ -183,7 +185,7 @@ def play(bundles, plugin, preset, bpm, beats, notes):
             messages.append(Message("note_off", note=pitch, time=EARLY + (start + length) * 60 / bpm))
     # A note that ends as another starts ends first.
     messages.sort(key=lambda m: (m.time, m.type == "note_on"))
-    return load(bundles, plugin, preset)(messages, duration=EARLY + beats * 60 / bpm, sample_rate=RATE)
+    return load(bundles, plugin, PRESETS[plugin][preset])(messages, duration=EARLY + beats * 60 / bpm, sample_rate=RATE)
 
 
 # ---- The clips -----------------------------------------------------------------------------
@@ -219,7 +221,7 @@ def synths(bundles):
     yield clip("Polymoon", "Warm Pad", 80, 11, [(i * 2, 2, c, 90) for i, c in enumerate(CHORDS)])
     yield clip("Polymoon", "Electric Keys", 92, 10, [(i * 2 + at, 0.9 if at else 1.4, c, v) for i, c in enumerate(CHORDS) for at, v in ((0, 100), (1.5, 70))])
     yield clip("Polymoon", "Trance Pluck", 138, 18, [(i * 4 + s, 0.2, c, v) for i, c in enumerate(PLUCKS) for s, _, _, v in steps("X.xX..x.X.xX.xx.")])
-    yield clip("Polymoon", "Moonlit Keys", 120, 18, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 1.4, 100), (2.5, 0.4, 70))])
+    yield clip("Polymoon", "Moonlit Keys", 120, 18, [(i * 4 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 0.7, 100), (1.5, 0.4, 75), (2.5, 1.4, 85))])
 
     yield clip("Billionaire", "Electric Piano", 84, 10, [(i * 2 + at, n, c, v) for i, c in enumerate(CHORDS) for at, n, v in ((0, 1.3, 105), (1.5, 0.45, 65))])
     yield clip("Billionaire", "Crystal Bell", 90, 10, [(i * 0.5, 1, p, 100 - 8 * (i % 3)) for i, p in enumerate([76, 83, 88, 81, 84, 91, 79, 86, 83, 88, 76, 84])])
@@ -271,7 +273,7 @@ def effects(bundles):
     for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys"), ("Hopscotch", "stabs"), ("Belfry", "stabs")):
         yield plugin.lower(), "Before", sources[source]
         for preset in PRESETS[plugin]:
-            yield plugin.lower(), preset, load(bundles, plugin, preset)(sources[source], RATE)
+            yield plugin.lower(), preset, load(bundles, plugin, PRESETS[plugin][preset])(sources[source], RATE)
 
 
 # ---- Finishing -----------------------------------------------------------------------------
@@ -312,6 +314,17 @@ def loudest(sound):
     return min(LOUDNESS, loudness(sound) + PEAK - peak_db(sound))
 
 
+def limited(bundles, sound):
+    """With its few highest peaks held down, if they keep it from near LOUDNESS."""
+    if loudest(sound) >= LOUDNESS - NEAR:
+        return sound
+    sound = at_peak(sound, 0)
+    for _ in range(3):  # As holding peaks down makes it a little quieter too.
+        short = LOUDNESS - loudest(sound)
+        sound = at_peak(load(bundles, "Quokka", dict(ceiling=-1, threshold=-1 - short))(sound, RATE), 0)
+    return sound
+
+
 def effect_gains(id, sounds):
     # A limiter is for making things louder, so its clips keep their levels. The others are
     # matched, or whichever is louder would seem better.
@@ -324,7 +337,13 @@ def effect_gains(id, sounds):
 def main():
     bundles = Path(sys.argv[1]).expanduser()
     OUT.mkdir(exist_ok=True)
-    clips = [(*clip, loudest(clip[2]) - loudness(clip[2])) for clip in synths(bundles)]
+    clips = []
+    for id, name, sound in synths(bundles):
+        sound = limited(bundles, sound)
+        level = loudest(sound)
+        if level < LOUDNESS - NEAR:
+            raise SystemExit(f"{id} {name} only gets to {level:.1f} LUFS, quieter than the others")
+        clips.append((id, name, sound, level - loudness(sound)))
     processed = list(effects(bundles))
     for id in dict.fromkeys(id for id, *_ in processed):
         group = [clip for clip in processed if clip[0] == id]
