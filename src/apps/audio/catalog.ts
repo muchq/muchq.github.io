@@ -1,3 +1,4 @@
+import belfry from './images/belfry.webp'
 import billionaire from './images/billionaire.webp'
 import hopscotch from './images/hopscotch.webp'
 import moono from './images/moono.webp'
@@ -27,7 +28,8 @@ export const clipFile = (id: string, clip: string) => `${id}-${clip.toLowerCase(
 
 export const clipUrl = (id: string, clip: string) => files[`./clips/${clipFile(id, clip)}`]
 
-export const PLUGINS: Plugin[] = [
+/** Each is an app too, for playing without a DAW. */
+export const INSTRUMENTS: Plugin[] = [
   {
     id: 'moono',
     name: 'Moono',
@@ -71,6 +73,9 @@ export const PLUGINS: Plugin[] = [
     image: { src: trucks, width: 1280, height: 889, alt: 'Trucks’ editor, with a skateboard riding a bouncing hit' },
     clips: ['808 Kit', 'Trick Bag'],
   },
+]
+
+export const EFFECTS: Plugin[] = [
   {
     id: 'quokka',
     name: 'Quokka',
@@ -114,4 +119,15 @@ export const PLUGINS: Plugin[] = [
     image: { src: hopscotch, width: 1280, height: 949, alt: 'Hopscotch’s editor, with ten chalk squares getting smaller' },
     clips: ['Before', 'Side to Side', 'Dub Chamber'],
   },
+  {
+    id: 'belfry',
+    name: 'Belfry',
+    kind: 'Reverb',
+    description:
+      'From a broom cupboard to a cathedral. The tail is a flock of bats that leaves the bell for the moon. Turn up Bats and some of them climb, an octave at a time.',
+    image: { src: belfry, width: 1280, height: 770, alt: 'Belfry’s editor, with bats flying from a bell to the moon' },
+    clips: ['Before', 'Cathedral', 'Bats at Dusk'],
+  },
 ]
+
+export const PLUGINS = [...INSTRUMENTS, ...EFFECTS]

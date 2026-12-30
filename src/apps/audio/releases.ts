@@ -4,7 +4,8 @@ const PER_PAGE = 100
 // GitHub allows an anonymous visitor 60 requests an hour.
 const MAX_PAGES = 5
 
-export type System = 'mac' | 'linux'
+/** What a file is for: a system's plug-in, or the app of it that needs no DAW. */
+export type System = 'mac' | 'linux' | 'macApp' | 'linuxApp'
 
 /** One system's file, and the release it came from. */
 export interface Release {
@@ -41,15 +42,17 @@ const byVersion = new Intl.Collator('en', { numeric: true })
 const isBetter = (a: Release, b: Release | undefined) =>
   !b || (a.beta === b.beta ? byVersion.compare(a.version, b.version) > 0 : b.beta)
 
-/** Each system's file name ends in the first of these a release has. */
+/** Each system's file name ends in the version, then the first of these a release has. */
 const ENDINGS: Record<System, string[]> = {
   mac: ['.pkg', '.zip'],
   linux: ['-linux-x86_64.tar.gz'],
+  macApp: ['-app.zip'],
+  linuxApp: ['-app-linux-x86_64.tar.gz'],
 }
 
 const parse = (release: GitHubRelease, version: string, system: System): Release | null => {
   const download = ENDINGS[system]
-    .map(end => release.assets?.find(a => a.name.endsWith(end)))
+    .map(end => release.assets?.find(a => a.name.endsWith(`-${version}${end}`)))
     .find(asset => asset)
   if (!download) return null
   return {

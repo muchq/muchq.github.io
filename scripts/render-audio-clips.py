@@ -106,6 +106,10 @@ PRESETS = {
         "Side to Side": dict(note=9, feedback=0.55, low_cut=180, high_cut=7000, ping_pong=1),
         "Dub Chamber": dict(note=5, feedback=0.78, low_cut=300, high_cut=1800, mix=0.45),
     },
+    "Belfry": {
+        "Cathedral": dict(size=32, decay=6.5, pre_delay=0.045, damping=0.6, mix=0.35),
+        "Bats at Dusk": dict(size=18, decay=6, damping=0.2, low_cut=140, flutter=0.35, bats=0.35, mix=0.4),
+    },
     "Quokka": {
         "Streaming Master": dict(threshold=-6),
         "Loud Master": dict(threshold=-10, ceiling=-0.5),
@@ -243,7 +247,7 @@ def loops(bundles):
 
 def effects(bundles):
     sources = loops(bundles)
-    for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys"), ("Hopscotch", "stabs")):
+    for plugin, source in (("Quokka", "mix"), ("Squish", "drums"), ("Panini", "mix"), ("Toasty", "keys"), ("Hopscotch", "stabs"), ("Belfry", "stabs")):
         yield plugin.lower(), "Before", sources[source]
         for preset in PRESETS[plugin]:
             yield plugin.lower(), preset, load(bundles, plugin, preset)(sources[source], RATE)
