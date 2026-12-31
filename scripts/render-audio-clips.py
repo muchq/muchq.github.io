@@ -88,7 +88,7 @@ PRESETS = {
     },
     "Moonquake": {
         "Garage Knock": dict(harmonics=0.6, tune=61.7, drop=30, drop_time=0.05, drop_curve=0.3, hold=0.02, decay=0.2, decay_curve=0.4, click_type=0, click=0.6, click_tone=1200, click_decay=0.02),
-        "Psy Kick": dict(tail=-2, tune=51.9, drop=60, drop_time=0.09, drop_curve=0.75, hold=0.03, decay=0.13, decay_curve=0, click_type=0, click=0.5, click_tone=5000, click_decay=0.006, drive=8),
+        "Psy Kick": dict(tune=51.9, drop=68, drop_time=0.066, drop_curve=0.32, dip_start=0.51, dip_time=0.006, dip_level=0.27, dip_rise=0.019, hold=0.048, decay=0.02, decay_curve=0, click_type=0, click=0.25, click_tone=6000, click_decay=0.006, drive_type=1, drive=0),
         "Long 808": dict(tune=32.7, drop=28, drop_time=0.06, key_track=1, hold=0.15, decay=1.8, decay_curve=0.35, click=0.15, drive=5),
     },
     "Trucks": {
