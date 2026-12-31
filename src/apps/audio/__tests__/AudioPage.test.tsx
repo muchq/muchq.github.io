@@ -3,7 +3,7 @@ import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { PLUGINS, clipUrl } from '../catalog'
-import { installerRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
+import { installerRelease, offlineRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
 
 const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Magpie']
 const EFFECTS = ['Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch', 'Belfry']
@@ -33,6 +33,7 @@ const download = (name: string, system = 'Mac') =>
 
 const installer = () => within(screen.getByRole('region', { name: 'MuchQ Installer' }))
 const installerDownload = () => installer().getByRole('link', { name: 'Download MuchQ Installer' })
+const offline = (system: string) => installer().getByRole('link', { name: `Download every plug-in for ${system}` })
 const APP = 'https://github.com/muchq/MoonBase/releases/download/installer_mac-v1.0.0/MuchQ-Installer-1.0.0.zip'
 
 describe('AudioPage', () => {
@@ -66,6 +67,25 @@ describe('AudioPage', () => {
     open()
     await waitFor(() => expect(download('Moono')).toHaveAttribute('href', PACKAGE('Moono')))
     expect(installerDownload()).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20Installer%22')
+  })
+
+  it('offers the newest offline download for each system, with its sizes and what is in it', async () => {
+    serveReleases([[offlineRelease('2026.12.31'), offlineRelease('2027.01.15'), offlineRelease('2027.01.02')]])
+    open()
+    const at = 'https://github.com/muchq/MoonBase/releases/download/offline-v2027.01.15/MuchQ-Plug-Ins-2027.01.15'
+    await waitFor(() => expect(offline('Mac')).toHaveAttribute('href', `${at}.pkg`))
+    expect(offline('Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
+    const notes = installer().getByRole('link', { name: 'Offline download release notes' })
+    expect(notes).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases/tag/offline-v2027.01.15')
+    expect(notes.parentElement).toHaveTextContent(/^2027\.01\.15 · 68\.2 MB or 41\.9 MB$/)
+  })
+
+  it('sends the offline download to GitHub until its release is known', () => {
+    serveReleases([])
+    open()
+    const found = 'https://github.com/muchq/MoonBase/releases?q=%22MuchQ%20plug-ins%2C%20offline%20installer%22'
+    expect(offline('Mac')).toHaveAttribute('href', found)
+    expect(offline('Linux')).toHaveAttribute('href', found)
   })
 
   it.each(['Installing on a Mac', 'Removing on a Mac'])('explains %s with the app and then without, each up to the restart', heading => {
@@ -120,7 +140,7 @@ describe('AudioPage', () => {
 
   it('needs one page of the list once everything on it is stable', async () => {
     const stable = (name: string) => withLinux(release(`${name.toLowerCase()}-v1.0.1`))
-    const page = [installerRelease(), ...INSTRUMENTS.map(name => withApps(stable(name))), ...EFFECTS.map(stable)]
+    const page = [installerRelease(), offlineRelease('2026.12.31'), ...INSTRUMENTS.map(name => withApps(stable(name))), ...EFFECTS.map(stable)]
     const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
@@ -192,8 +212,12 @@ describe('AudioPage', () => {
       'muchq-plugins install moono trucks',
       'muchq-plugins update',
       'mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3',
+      'python3 muchq-plugins install --all',
       'muchq-plugins remove moono',
     ])
+    expect(screen.getByRole('heading', { name: 'Installing without internet' }).nextElementSibling).toHaveTextContent(
+      /On a Mac, .*restart your DAW.* On Linux, .*its folder/
+    )
   })
 
   it('leads from the top of the page to the Linux instructions', () => {

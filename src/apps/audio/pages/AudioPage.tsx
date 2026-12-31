@@ -9,6 +9,9 @@ import styles from './AudioPage.module.css'
 /** The app's release tag prefix, and its directory in MoonBase. */
 const INSTALLER = 'installer_mac'
 
+/** The release tag prefix of every plug-in in one download. */
+const OFFLINE = 'offline'
+
 const LINUX_INSTALLER = 'installer_linux'
 const GET_LINUX_INSTALLER = `mkdir -p ~/.local/bin
 wget -nv -O ~/.local/bin/muchq-plugins https://raw.githubusercontent.com/muchq/MoonBase/main/domains/media/apps/${LINUX_INSTALLER}/muchq-plugins
@@ -24,6 +27,7 @@ const SYSTEMS: Array<[System, string]> = [
 
 const WANTED: Record<string, System[]> = {
   [INSTALLER]: ['mac'],
+  [OFFLINE]: ['mac', 'linux'],
   ...Object.fromEntries(EFFECTS.map(p => [p.id, ['mac', 'linux']])),
   ...Object.fromEntries(INSTRUMENTS.map(p => [p.id, ['mac', 'linux', 'macApp', 'linuxApp']])),
 }
@@ -80,6 +84,37 @@ const Apps = ({ name, releases }: { name: string; releases?: SystemReleases }) =
     <p className={styles.meta}>{releases?.macApp ? described(releases.macApp) : 'From GitHub Releases'}</p>
   </div>
 )
+
+const Offline = ({ releases: { mac, linux } = {} }: { releases?: SystemReleases }) => {
+  const at = (release?: Release) => downloadUrl('MuchQ plug-ins, offline installer', release)
+  return (
+    <div className={styles.apps}>
+      <p>
+        No internet where you make music? Get every plug-in in one download, for{' '}
+        <a href={at(mac)} aria-label="Download every plug-in for Mac">
+          Mac
+        </a>{' '}
+        or{' '}
+        <a href={at(linux)} aria-label="Download every plug-in for Linux">
+          Linux
+        </a>
+        .
+      </p>
+      <p className={styles.meta}>
+        {mac && linux ? (
+          <>
+            <a href={mac.notesUrl} aria-label="Offline download release notes">
+              {mac.version}
+            </a>{' '}
+            · {megabytes(mac.size)} or {megabytes(linux.size)}
+          </>
+        ) : (
+          'From GitHub Releases'
+        )}
+      </p>
+    </div>
+  )
+}
 
 interface EntryProps {
   plugin: Plugin
@@ -193,6 +228,7 @@ const AudioPage = () => {
           <p className={styles.links}>
             <Source id={INSTALLER} name="MuchQ Installer" />
           </p>
+          <Offline releases={releases.get(OFFLINE)} />
         </section>
         {group('Instruments', INSTRUMENTS)}
         {group('Effects', EFFECTS)}
@@ -250,6 +286,15 @@ const AudioPage = () => {
           <p className={styles.links}>
             <Source id={LINUX_INSTALLER} name="muchq-plugins" />
           </p>
+          <h2>Installing without internet</h2>
+          <p>
+            Get the download with every plug-in from the top of this page, and copy it across. On a Mac, open the package,
+            choose the plug-ins you want, then restart your DAW. On Linux, unpack it and run this in its folder, then
+            rescan in your DAW:
+          </p>
+          <pre>
+            <code>python3 muchq-plugins install --all</code>
+          </pre>
           <h2>Playing without a DAW</h2>
           <p>
             The instruments are apps too, for the same systems. On a Mac, unzip the app, move it to your Applications

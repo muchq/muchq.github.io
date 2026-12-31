@@ -58,6 +58,23 @@ export const installerRelease = (version = '1.0.0', over: Record<string, unknown
   })
 }
 
+/** Every plug-in in one download, versioned by its date. */
+export const offlineRelease = (version: string) => {
+  const tag = `offline-v${version}`
+  const file = (end: string, size: number) => {
+    const name = `MuchQ-Plug-Ins-${version}${end}`
+    return { name, size, browser_download_url: `https://github.com/muchq/MoonBase/releases/download/${tag}/${name}` }
+  }
+  return release(tag, {
+    assets: [
+      file('-linux-x86_64.tar.gz', 41910215),
+      file('-linux-x86_64.tar.gz.sha256', 112),
+      file('.pkg', 68245502),
+      file('.pkg.sha256', 96),
+    ],
+  })
+}
+
 /** Serves each entry as one full-size page of MoonBase's list; a string is a refusal. */
 export const serveReleases = (pages: Array<unknown[] | string>) => {
   const fetch = vi.fn(async (input: string) => {
