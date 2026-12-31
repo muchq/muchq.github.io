@@ -5,6 +5,7 @@
 
 Takes the folder with the .vst3 bundles, and writes src/apps/audio/clips/<id>-<clip>.mp3.
 Settings are copied from each plug-in's factory presets in MoonBase, by parameter id.
+The jungle at the top of the page has sounds of its own.
 """
 
 import re
@@ -176,7 +177,7 @@ def load(bundles, plugin, settings):
 
 
 def play(bundles, plugin, preset, bpm, beats, notes):
-    """`notes` are (beat, length in beats, pitch or pitches, velocity)."""
+    """`preset` is one's name, or settings. `notes` are (beat, length in beats, pitch or pitches, velocity)."""
     messages = []
     for start, length, pitches, velocity in notes:
         for pitch in [pitches] if isinstance(pitches, int) else pitches:
@@ -184,7 +185,8 @@ def play(bundles, plugin, preset, bpm, beats, notes):
             messages.append(Message("note_off", note=pitch, time=EARLY + (start + length) * 60 / bpm))
     # A note that ends as another starts ends first.
     messages.sort(key=lambda m: (m.time, m.type == "note_on"))
-    return load(bundles, plugin, PRESETS[plugin][preset])(messages, duration=EARLY + beats * 60 / bpm, sample_rate=RATE)
+    settings = preset if isinstance(preset, dict) else PRESETS[plugin][preset]
+    return load(bundles, plugin, settings)(messages, duration=EARLY + beats * 60 / bpm, sample_rate=RATE)
 
 
 # ---- The clips -----------------------------------------------------------------------------
@@ -275,6 +277,70 @@ def effects(bundles):
             yield plugin.lower(), preset, load(bundles, plugin, PRESETS[plugin][preset])(sources[source], RATE)
 
 
+# Sounds for jungle(), which no plug-in comes with.
+SNARE = dict(level=-1.5, noise_level=0.5, noise_cutoff=900, noise_colour=0.3, noise_decay=0.17, noise_curve=0.5, metal_level=0, boom_level=0.55, boom_pitch=205, boom_drop=12, boom_drop_time=0.02, boom_decay=0.11, drive=7, key_track=1)
+BREAK = {
+    "kick": dict(noise_level=0.12, noise_cutoff=2500, noise_decay=0.012, metal_level=0, boom_level=0.8, boom_pitch=58, boom_drop=30, boom_drop_time=0.035, boom_decay=0.24, boom_curve=0.5, drive=5),
+    "snare": SNARE,
+    "ghost": SNARE | dict(noise_decay=0.07, boom_decay=0.06, drive=2),
+    "ride": dict(level=-2, noise_level=0, metal_kind=1, metal_level=0.8, metal_cutoff=6000, metal_decay=0.14),
+    "crash": dict(level=-10, noise_level=0.45, noise_cutoff=1000, noise_decay=1.9, noise_curve=0.7, metal_level=0.5, metal_kind=3, metal_pitch=9, metal_cutoff=900, metal_decay=2.2, metal_curve=0.65, width=0.7),
+}
+REESE = dict(unison=2, detune=28, sub_shape=2, sub_level=0.3, glide=0.05, filter_slope=1, cutoff=1500, resonance=0.15, filter_drive=10, attack=0.004, sustain=1, release=0.12, rate=0.25, level=-7, lfo_width=0, lfo_cutoff=1, envelope_cutoff=0)
+
+
+def jungle(bundles):
+    """A tune for the top of the page, and a plug-in at a time from it. All the drums are Trucks."""
+    bpm, beats = 165, 20.5
+
+    def part(plugin, preset, notes):
+        return play(bundles, plugin, preset, bpm, beats, notes)
+
+    def through(plugin, settings, sound):
+        return load(bundles, plugin, settings)(np.array(np.broadcast_to(sound, (2, sound.shape[1])), dtype="float32"), RATE)
+
+    def bars(*patterns):
+        # Off-beat sixteenths come late, for the shuffle of a played break.
+        return [(b * 4 + s + (0.03 if s * 4 % 2 else 0), 0.2, p, v) for b, pattern in enumerate(patterns) for s, _, p, v in steps(pattern)]
+
+    def mix(**levels):
+        return at_peak(sum(parts[name] * 10 ** ((level - loudness(parts[name])) / 20) for name, level in levels.items()), -1)
+
+    last = (16, 0.2, 60, 122)
+    # A snare that doubles, and climbs.
+    fill = [(14.5 + i * 0.25, 0.2, 60 + i * 2, 88 + i * 6) for i in range(3)] + [(15.25 + i * 0.125, 0.1, 66 + i * 2, 88 + i * 6) for i in range(6)]
+    drums = {
+        "kick": (-8, bars("X.x.......xx....", "X.x.......x.....", "X.x...x...xx....", "X.x.......X.....") + [last]),
+        "snare": (-3, bars("....X.......X...", "....X.........X.", "....X.......X...", "....X...........") + fill + [last]),
+        "ghost": (-11, bars(".......o.o.....o", ".......o.o......", ".......o.o.....o", ".......o........")),
+        "ride": (-13, bars(*["x.o.x.o.x.o.x.o."] * 4)),
+        "crash": (-17, [(0, 1, 60, 100), (16, 1, 60, 110)]),
+    }
+    drums = at_peak(sum(at_peak(part("Trucks", BREAK[name], notes), db) for name, (db, notes) in drums.items()), -4)
+    # A sampler's grit, and one room round all of it.
+    drums = through("Toasty", dict(drive=9, shape=1, tone=9500), drums)
+    drums = through("Squish", dict(ratio=4, knee=3, attack=0.02, release=0.08, threshold=-18), drums)
+    drums = through("Belfry", dict(size=6, decay=0.5, damping=0.5, low_cut=250, mix=0.12), drums)
+
+    bass = [(0, 3.4, 41, 110), (3.5, 0.45, 44, 100), (4, 3, 41, 110), (7, 0.9, 39, 105), (8, 3.4, 37, 110), (11.5, 0.45, 41, 100), (12, 2.4, 39, 110), (14.5, 1.4, 36, 110), (16, 2.5, 41, 110)]
+    chords = [(53, 60, 63, 67, 72), (49, 56, 60, 63, 68), (51, 58, 61, 65, 70), (48, 55, 58, 63, 67)]
+    pad = part("Polymoon", "Warm Pad", [(i * 4, 4, c, 90) for i, c in enumerate(chords)] + [(16, 3, chords[0], 90)])
+    stabs = part("Billionaire", "Electric Piano", [(s, 0.3, chords[c], v) for s, c, v in ((0, 0, 115), (1.5, 0, 90), (8, 1, 115), (9.5, 1, 90), (16, 0, 110))])
+    # A dotted eighth, by the clock, as plug-ins hear no tempo here.
+    dub = dict(note=0, time=0.75 * 60 / bpm, feedback=0.68, low_cut=300, high_cut=2400, ping_pong=1, mix=0.45)
+    parts = {
+        "drums": drums,
+        "bass": np.broadcast_to(part("Moono", REESE, bass), drums.shape),
+        "stabs": through("Hopscotch", dub, stabs),
+        "bats": through("Belfry", PRESETS["Belfry"]["Bats at Dusk"], pad),
+    }
+    yield "jungle", "trucks", drums
+    yield "jungle", "moono", mix(drums=-18, bass=-19)
+    yield "jungle", "hopscotch", mix(drums=-20, stabs=-18)
+    yield "jungle", "belfry", mix(drums=-20, bats=-18.5)
+    yield "jungle", "tune", through("Quokka", dict(threshold=-7, ceiling=-1), mix(drums=-17, bass=-20, stabs=-24, bats=-24))
+
+
 # ---- Finishing -----------------------------------------------------------------------------
 
 
@@ -337,7 +403,7 @@ def main():
     bundles = Path(sys.argv[1]).expanduser()
     OUT.mkdir(exist_ok=True)
     clips = []
-    for id, name, sound in synths(bundles):
+    for id, name, sound in [*synths(bundles), *jungle(bundles)]:
         sound = limited(bundles, sound)
         level = loudest(sound)
         if level < LOUDNESS - NEAR:

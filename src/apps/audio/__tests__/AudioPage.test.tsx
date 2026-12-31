@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
-import { PLUGINS, clipUrl } from '../catalog'
+import { JUNGLE, PLUGINS, clipUrl } from '../catalog'
 import { installerRelease, offlineRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
 
 const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Magpie']
@@ -322,6 +322,26 @@ describe('AudioPage', () => {
         expect(clips.map(clip => clipUrl(id, clip))).not.toContain(undefined)
       }
       expect(sounds).toEqual([])
+    })
+
+    it('plays a tune from the top of the page, or one plug-in in it, a sound at a time', async () => {
+      open()
+      fireEvent.click(button('Play some jungle'))
+      expect(sounding()).toEqual([clipUrl('jungle', 'tune')])
+      for (const { id, label } of JUNGLE) {
+        const { name, image } = PLUGINS.find(plugin => plugin.id === id)!
+        const window = button(`Play ${name}: ${label}`)
+        expect(window.querySelector('img')).toHaveAttribute('src', image.src)
+        expect(window).toHaveTextContent(label)
+        fireEvent.click(window)
+        expect(sounding()).toEqual([clipUrl('jungle', id)])
+        expect(button(`Stop ${name}: ${label}`)).toBeInTheDocument()
+      }
+      expect(button('Play some jungle')).toBeInTheDocument()
+      expect(sounds.map(s => s.src)).not.toContain(undefined)
+      fireEvent.click(button('Play some jungle'))
+      fireEvent.click(button('Stop the jungle'))
+      expect(sounding()).toEqual([])
     })
 
     it('plays one, and stops it when pressed again', async () => {

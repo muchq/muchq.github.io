@@ -141,3 +141,11 @@ export const EFFECTS: Plugin[] = [
 ]
 
 export const PLUGINS = [...INSTRUMENTS, ...EFFECTS]
+
+/** What each window at the top of the page plays: its plug-in's part in one tune, `jungle-tune.mp3`. */
+export const JUNGLE = [
+  { id: 'hopscotch', label: 'Dub stabs' },
+  { id: 'trucks', label: 'The break' },
+  { id: 'belfry', label: 'Bats' },
+  { id: 'moono', label: 'Reese bass' },
+]

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navigation from '@/shared/components/Navigation'
-import { EFFECTS, INSTRUMENTS, clipUrl, type Plugin } from '../catalog'
+import { EFFECTS, INSTRUMENTS, JUNGLE, PLUGINS, clipUrl, type Plugin } from '../catalog'
 import { REPO_URL, fetchReleases, type Release, type Releases, type System, type SystemReleases } from '../releases'
 import { useClip } from '../useClip'
 import styles from './AudioPage.module.css'
@@ -116,10 +116,47 @@ const Offline = ({ releases: { mac, linux } = {} }: { releases?: SystemReleases 
   )
 }
 
+type Clip = ReturnType<typeof useClip>
+
+const PlayIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 10 10" aria-hidden="true">
+    <path d={on ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} />
+  </svg>
+)
+
+const TUNE = clipUrl('jungle', 'tune')
+
+const Tune = ({ clip: { playing, toggle } }: { clip: Clip }) => (
+  <button type="button" className={styles.tune} onClick={() => toggle(TUNE)}>
+    <PlayIcon on={playing === TUNE} />
+    {playing === TUNE ? 'Stop the jungle' : 'Play some jungle'}
+  </button>
+)
+
+// Hidden on a small screen, where lazy pictures are then never fetched.
+const Windows = ({ clip: { playing, toggle } }: { clip: Clip }) => (
+  <div className={styles.windows} role="group" aria-label="Hear a plug-in">
+    {JUNGLE.map(({ id, label }) => {
+      const { name, image } = PLUGINS.find(plugin => plugin.id === id)!
+      const src = clipUrl('jungle', id)
+      const on = playing === src
+      return (
+        <button key={id} type="button" onClick={() => toggle(src)} data-on={on} aria-label={`${on ? 'Stop' : 'Play'} ${name}: ${label}`}>
+          <img src={image.src} width={image.width} height={image.height} alt="" loading="lazy" />
+          <span>
+            <PlayIcon on={on} />
+            {label}
+          </span>
+        </button>
+      )
+    })}
+  </div>
+)
+
 interface EntryProps {
   plugin: Plugin
   releases?: SystemReleases
-  clip: ReturnType<typeof useClip>
+  clip: Clip
   app: boolean
 }
 
@@ -145,9 +182,7 @@ const PluginEntry = ({ plugin, releases, clip: { playing, toggle }, app }: Entry
             const on = playing === src
             return (
               <button key={clip} type="button" onClick={() => toggle(src)} aria-label={`${on ? 'Stop' : 'Play'} ${name} ${clip}`}>
-                <svg viewBox="0 0 10 10" aria-hidden="true">
-                  <path d={on ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} />
-                </svg>
+                <PlayIcon on={on} />
                 {clip}
               </button>
             )
@@ -211,25 +246,31 @@ const AudioPage = () => {
     <div className={styles.page}>
       <Navigation appName="Audio" />
       <main className={styles.content}>
-        <header className={styles.header}>
-          <h1>Audio plug-ins</h1>
-          <p>Instruments and effects for your DAW. The instruments also play without one. Free, for Mac and Linux.</p>
-        </header>
-        <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
-          <h2 id="installer-name">MuchQ Installer</h2>
-          <p>
-            A Mac app that installs, updates and removes the plug-ins. On Linux, <a href="#linux">muchq-plugins</a> does the
-            same from a terminal.
-          </p>
-          <a className={styles.download} href={downloadUrl('MuchQ Installer', releases.get(INSTALLER)?.mac)}>
-            Download MuchQ Installer
-          </a>
-          <About name="MuchQ Installer" release={releases.get(INSTALLER)?.mac} />
-          <p className={styles.links}>
-            <Source id={INSTALLER} name="MuchQ Installer" />
-          </p>
-          <Offline releases={releases.get(OFFLINE)} />
-        </section>
+        <div className={styles.top}>
+          <div>
+            <header className={styles.header}>
+              <h1>Audio plug-ins</h1>
+              <p>Instruments and effects for your DAW. The instruments also play without one. Free, for Mac and Linux.</p>
+              <Tune clip={clip} />
+            </header>
+            <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
+              <h2 id="installer-name">MuchQ Installer</h2>
+              <p>
+                A Mac app that installs, updates and removes the plug-ins. On Linux, <a href="#linux">muchq-plugins</a> does the
+                same from a terminal.
+              </p>
+              <a className={styles.download} href={downloadUrl('MuchQ Installer', releases.get(INSTALLER)?.mac)}>
+                Download MuchQ Installer
+              </a>
+              <About name="MuchQ Installer" release={releases.get(INSTALLER)?.mac} />
+              <p className={styles.links}>
+                <Source id={INSTALLER} name="MuchQ Installer" />
+              </p>
+              <Offline releases={releases.get(OFFLINE)} />
+            </section>
+          </div>
+          <Windows clip={clip} />
+        </div>
         {group('Instruments', INSTRUMENTS)}
         {group('Effects', EFFECTS)}
         <section className={styles.help}>

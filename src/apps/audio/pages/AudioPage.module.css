@@ -51,6 +51,39 @@
   margin: 0;
 }
 
+.tune,
+.windows span {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 1.1rem;
+  border-radius: 2rem;
+  font: inherit;
+}
+
+.tune {
+  margin-top: 1.25rem;
+  border: 1px solid #cbbcff;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.tune:hover {
+  background: #2a2539;
+}
+
+.tune svg,
+.windows svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: #cbbcff;
+}
+
+.windows {
+  display: none;
+}
+
 .installer {
   max-width: 38rem;
   padding-bottom: 2.5rem;
@@ -239,6 +272,97 @@
 }
 
 @media (min-width: 860px) {
+  .top {
+    display: grid;
+    grid-template-columns: 5fr 6fr;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  /* Each leaves the middle of the others clear, to be clicked. */
+  .windows {
+    display: block;
+    position: relative;
+    aspect-ratio: 1;
+  }
+
+  .windows button {
+    position: absolute;
+    width: 58%;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+    transition: rotate 0.25s;
+  }
+
+  .windows button:nth-child(1) {
+    top: 3%;
+    right: 1%;
+    rotate: 5deg;
+  }
+
+  .windows button:nth-child(2) {
+    top: 13%;
+    left: 1%;
+    rotate: -5deg;
+  }
+
+  .windows button:nth-child(3) {
+    top: 45%;
+    right: 2%;
+    rotate: 3deg;
+  }
+
+  .windows button:nth-child(4) {
+    top: 56%;
+    left: 2%;
+    rotate: -4deg;
+  }
+
+  .windows button[data-on='true'] {
+    z-index: 1;
+    rotate: 0deg;
+  }
+
+  .windows img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: inherit;
+    box-shadow: 0 18px 50px #000a;
+  }
+
+  .windows span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    background: #14121de6;
+    box-shadow: 0 4px 18px #0008;
+    white-space: nowrap;
+  }
+
+  .windows button:nth-child(odd) span {
+    left: 60%;
+  }
+
+  .windows button:hover span {
+    background: #3a3350;
+  }
+
+  .windows button[data-on='true'] span {
+    background: #cbbcff;
+    color: #14121d;
+  }
+
+  .windows button[data-on='true'] svg {
+    fill: currentColor;
+  }
+
   .entry {
     grid-template-columns: 3fr 2fr;
     gap: 2.5rem;
