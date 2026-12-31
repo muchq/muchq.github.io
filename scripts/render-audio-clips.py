@@ -321,15 +321,15 @@ def jungle(bundles):
         return at_peak(sum(parts[name] * 10 ** ((level - loudness(parts[name])) / 20) for name, level in levels.items()), -1)
 
     last = (16, 0.2, 60, 122)
-    # A snare that doubles and climbs, from the left to the right.
-    fill = [(14.5 + i * 0.25, 0.2, 60 + i * 2, 88 + i * 6) for i in range(3)] + [(15.25 + i * 0.125, 0.1, 66 + i * 2, 88 + i * 6) for i in range(6)]
-    across = np.interp(np.arange(int((EARLY + beats * 60 / bpm) * RATE)) / RATE, [EARLY + s * 60 / bpm for s in (14.5, 15.9)], [-0.8, 0.8])
+    # A few snares that climb a little, from the left to the right.
+    fill = [(14.5, 0.2, 60, 90), (15.25, 0.2, 61, 70), (15.5, 0.2, 62, 80), (15.75, 0.2, 63, 90)]
+    across = np.interp(np.arange(int((EARLY + beats * 60 / bpm) * RATE)) / RATE, [EARLY + s * 60 / bpm for s in (14.5, 15.9)], [-0.4, 0.4])
     rides = bars(*["x.o.x.o.x.o.x.o."] * 4)
     # Each is its peak, its place and its notes. The kick and the snare stay in the middle.
     drums = [
         ("kick", -8, 0, bars("X.x.......xx....", "X.x.......x.....", "X.x...x...xx....", "X.x.......X.....") + [last]),
         ("snare", -3, 0, bars("....X.......X...", "....X.........X.", "....X.......X...", "....X...........") + [last]),
-        ("snare", -4, across, fill),
+        ("snare", -8, across, fill),
         ("ghost", -11, -0.5, bars(".......o.o.....o", ".......o.o......", ".......o.o.....o", ".......o........")),
         ("ride", -13, -0.6, rides[::2]),
         ("ride", -15, 0.6, rides[1::2]),
