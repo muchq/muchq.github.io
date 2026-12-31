@@ -62,8 +62,8 @@ test('every clip is a sound the browser can play', async ({ page }) => {
   await serveReleases(page)
   await page.goto('/audio')
   // By name, since a playing one is no longer a "Play" button.
-  const names = await page.getByRole('button', { name: /^Play / }).evaluateAll(all => all.map(e => e.getAttribute('aria-label')!))
-  expect(names).toHaveLength(37)
+  const names = await page.getByRole('button', { name: /^Play / }).evaluateAll(all => all.map(e => e.getAttribute('aria-label') ?? e.textContent!))
+  expect(names).toHaveLength(42)
   for (const name of names) {
     const loaded = page.waitForResponse(/\.mp3/)
     await page.getByRole('button', { name, exact: true }).click()
@@ -84,6 +84,32 @@ test('every clip is a sound the browser can play', async ({ page }) => {
     expect(peak, name).toBeLessThan(1)
   }
 })
+
+for (const width of [860, 1280]) {
+  test(`the windows and their labels stay in sight at ${width}px, whichever is playing`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await serveReleases(page)
+    await page.goto('/audio')
+    const heading = page.getByRole('heading', { name: 'Audio plug-ins' })
+    expect(await heading.evaluate(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize))).toBeLessThan(2)
+    const windows = page.getByRole('group', { name: 'Hear a plug-in' }).getByRole('button')
+    await expect(windows).toHaveCount(4)
+    for (const window of await windows.all()) {
+      await window.click()
+      await expect(window).toHaveAttribute('data-on', 'true')
+      expect(await window.evaluate(e => getComputedStyle(e).rotate)).toBe('0deg')
+      // Each end of each label, just inside it.
+      const covered = await windows.evaluateAll(all =>
+        all.flatMap(button => {
+          const { left, right, top, height } = button.querySelector('span')!.getBoundingClientRect()
+          return [left + 8, right - 8].filter(x => !button.contains(document.elementFromPoint(x, top + height / 2))).map(() => button.textContent)
+        })
+      )
+      expect(covered, (await window.textContent())!).toEqual([])
+    }
+  })
+}
 
 for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
   test.describe(`on ${name}`, () => {
@@ -142,6 +168,36 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       const button = page.getByRole('link', { name: 'Download MuchQ Installer' })
       await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac.zip')
       await expect(button).toBeInViewport({ ratio: 1 })
+    })
+
+    test('a tune can be played without scrolling, and nothing moves', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      const play = page.getByRole('button', { name: 'Play some jungle' })
+      await expect(play).toBeInViewport({ ratio: 1 })
+      const installer = page.getByRole('link', { name: 'Download MuchQ Installer' })
+      const before = await installer.boundingBox()
+      await play.click()
+      await page.waitForTimeout(500)
+      await expect(page.getByRole('button', { name: 'Stop the jungle' })).toBeVisible()
+      expect(await installer.boundingBox()).toEqual(before)
+    })
+
+    test('the windows at the top show only where there is room beside the words', async ({ page }) => {
+      await serveReleases(page)
+      await page.goto('/audio')
+      const windows = page.getByRole('group', { name: 'Hear a plug-in', includeHidden: true }).getByRole('button', { includeHidden: true })
+      await expect(windows).toHaveCount(4)
+      const words = (await page.getByRole('heading', { name: 'Audio plug-ins' }).boundingBox())!
+      for (const window of await windows.all()) {
+        if (name === 'a phone') {
+          await expect(window).toBeHidden()
+          expect(await window.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(false)
+        } else {
+          await expect(window).toBeInViewport({ ratio: 0.9 })
+          expect((await window.boundingBox())!.x).toBeGreaterThan(words.x + words.width)
+        }
+      }
     })
 
     test('what each system needs is below the fold, after the plug-ins', async ({ page }) => {

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
-import { PLUGINS, clipUrl } from '../catalog'
+import { JUNGLE, PLUGINS, clipUrl } from '../catalog'
 import { installerRelease, offlineRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
 
 const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Magpie']
@@ -75,7 +75,8 @@ describe('AudioPage', () => {
     const at = 'https://github.com/muchq/MoonBase/releases/download/offline-v2027.01.15/MuchQ-Plug-Ins-2027.01.15'
     await waitFor(() => expect(offline('Mac')).toHaveAttribute('href', `${at}.pkg`))
     expect(offline('Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
-    const notes = installer().getByRole('link', { name: 'Offline download release notes' })
+    for (const system of ['Mac', 'Linux']) expect(offline(system)).toHaveTextContent(system)
+    const notes = installer().getByRole('link', { name: '2027.01.15 offline download release notes' })
     expect(notes).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases/tag/offline-v2027.01.15')
     expect(notes.parentElement).toHaveTextContent(/^2027\.01\.15 · 68\.2 MB or 41\.9 MB$/)
   })
@@ -216,8 +217,9 @@ describe('AudioPage', () => {
       'muchq-plugins remove moono',
     ])
     expect(screen.getByRole('heading', { name: 'Installing without internet' }).nextElementSibling).toHaveTextContent(
-      /On a Mac, .*restart your DAW.* On Linux, .*its folder/
+      /no betas.*On a Mac, .*restart your DAW.* On Linux, .*its folder/
     )
+    expect(screen.getByText(/installed without internet/)).toHaveTextContent('python3 muchq-plugins remove moono')
   })
 
   it('leads from the top of the page to the Linux instructions', () => {
@@ -320,6 +322,31 @@ describe('AudioPage', () => {
         expect(clips.map(clip => clipUrl(id, clip))).not.toContain(undefined)
       }
       expect(sounds).toEqual([])
+    })
+
+    it('plays a tune from the top of the page, or one plug-in in it, a sound at a time', async () => {
+      open()
+      fireEvent.click(button('Play some jungle'))
+      expect(sounding()).toEqual([clipUrl('jungle', 'tune')])
+      for (const { id, label } of JUNGLE) {
+        const { name, image } = PLUGINS.find(plugin => plugin.id === id)!
+        const window = button(`Play ${name}: ${label}`)
+        expect(window.querySelector('img')).toHaveAttribute('src', image.src)
+        expect(window).toHaveTextContent(label)
+        const icon = () => window.querySelector('path')!.getAttribute('d')
+        const play = icon()
+        fireEvent.click(window)
+        expect(icon()).not.toBe(play)
+        expect(document.querySelectorAll('[data-on=true]')).toHaveLength(1)
+        expect(window).toHaveAttribute('data-on', 'true')
+        expect(sounding()).toEqual([clipUrl('jungle', id)])
+        expect(button(`Stop ${name}: ${label}`)).toBeInTheDocument()
+      }
+      expect(button('Play some jungle')).toBeInTheDocument()
+      expect(sounds.map(s => s.src)).not.toContain(undefined)
+      fireEvent.click(button('Play some jungle'))
+      fireEvent.click(button('Stop the jungle'))
+      expect(sounding()).toEqual([])
     })
 
     it('plays one, and stops it when pressed again', async () => {
