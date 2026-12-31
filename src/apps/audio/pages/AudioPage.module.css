@@ -279,7 +279,11 @@
     align-items: center;
   }
 
-  /* Each leaves the middle of the others clear, to be clicked. */
+  .header h1 {
+    font-size: min(3.4rem, 5.6vw);
+  }
+
+  /* Each leaves the others' labels clear, even as it plays. */
   .windows {
     display: block;
     position: relative;
@@ -296,7 +300,6 @@
     color: #fff;
     font: inherit;
     cursor: pointer;
-    transition: rotate 0.25s;
   }
 
   .windows button:nth-child(1) {
@@ -350,6 +353,10 @@
     left: 60%;
   }
 
+  .windows button:nth-child(even) span {
+    left: 36%;
+  }
+
   .windows button:hover span {
     background: #3a3350;
   }
@@ -367,5 +374,11 @@
     grid-template-columns: 3fr 2fr;
     gap: 2.5rem;
     align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .windows button {
+    transition: rotate 0.25s;
   }
 }

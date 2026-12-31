@@ -85,6 +85,32 @@ test('every clip is a sound the browser can play', async ({ page }) => {
   }
 })
 
+for (const width of [860, 1280]) {
+  test(`the windows and their labels stay in sight at ${width}px, whichever is playing`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await serveReleases(page)
+    await page.goto('/audio')
+    const heading = page.getByRole('heading', { name: 'Audio plug-ins' })
+    expect(await heading.evaluate(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize))).toBeLessThan(2)
+    const windows = page.getByRole('group', { name: 'Hear a plug-in' }).getByRole('button')
+    await expect(windows).toHaveCount(4)
+    for (const window of await windows.all()) {
+      await window.click()
+      await expect(window).toHaveAttribute('data-on', 'true')
+      expect(await window.evaluate(e => getComputedStyle(e).rotate)).toBe('0deg')
+      // Each end of each label, just inside it.
+      const covered = await windows.evaluateAll(all =>
+        all.flatMap(button => {
+          const { left, right, top, height } = button.querySelector('span')!.getBoundingClientRect()
+          return [left + 8, right - 8].filter(x => !button.contains(document.elementFromPoint(x, top + height / 2))).map(() => button.textContent)
+        })
+      )
+      expect(covered, (await window.textContent())!).toEqual([])
+    }
+  })
+}
+
 for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
   test.describe(`on ${name}`, () => {
     test.use(use)

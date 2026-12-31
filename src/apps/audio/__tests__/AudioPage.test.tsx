@@ -333,7 +333,12 @@ describe('AudioPage', () => {
         const window = button(`Play ${name}: ${label}`)
         expect(window.querySelector('img')).toHaveAttribute('src', image.src)
         expect(window).toHaveTextContent(label)
+        const icon = () => window.querySelector('path')!.getAttribute('d')
+        const play = icon()
         fireEvent.click(window)
+        expect(icon()).not.toBe(play)
+        expect(document.querySelectorAll('[data-on=true]')).toHaveLength(1)
+        expect(window).toHaveAttribute('data-on', 'true')
         expect(sounding()).toEqual([clipUrl('jungle', id)])
         expect(button(`Stop ${name}: ${label}`)).toBeInTheDocument()
       }
