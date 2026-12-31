@@ -51,8 +51,7 @@ PRESETS = {
         "Acid Bass": dict(cutoff=320, resonance=0.78, decay=0.22, sustain=0, release=0.08, glide=0.06, envelope_cutoff=3),
         "Wobble Bass": dict(sub_level=0.6, cutoff=350, resonance=0.5, sustain=1, rate=3, lfo_cutoff=2.2, envelope_cutoff=0),
         "Pulse Lead": dict(wave=1, width=0.6, glide=0.05, cutoff=4500, resonance=0.2, sustain=0.8, rate=5.2, lfo_tune=0.12, lfo_width=0.08),
-        # Its width is 0.3 in MoonBase, but the knob starts at 0.5.
-        "Dub Chime": dict(wave=1, width=0.5, cutoff=700, resonance=0.45, attack=0.002, decay=0.18, sustain=0, release=0.18, envelope_cutoff=2.5, delay_on=1, delay_feedback=0.6, delay_ping_pong=1, delay_mix=0.4, reverb_on=1, reverb_size=18, reverb_decay=3, reverb_mix=0.2),
+        "Dub Chime": dict(level=-3, wave=1, width=0.7, cutoff=700, resonance=0.45, attack=0.002, decay=0.18, sustain=0, release=0.18, envelope_cutoff=2.5, delay_on=1, delay_feedback=0.6, delay_ping_pong=1, delay_mix=0.4, reverb_on=1, reverb_size=18, reverb_decay=3, reverb_mix=0.2),
     },
     "Polymoon": {
         "Warm Pad": dict(interval=0.1, cutoff=700, attack=0.8, sustain=0.9, release=1.8, attack_2=1.5, release_2=1.8, stereo=0.5, spread=0.8, lfo_cutoff=0.4, envelope_2_cutoff=1.2),

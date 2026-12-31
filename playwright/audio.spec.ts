@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['installer_mac', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry'].map(id => ({
+      json: ['installer_mac', 'offline', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -38,6 +38,7 @@ const expectStill = async (page: Page) => {
   const before = await places()
   arrive()
   await expect(page.getByText('1.0.0 beta')).toHaveCount(31)
+  await expect(page.getByText('6.9 MB or 6.9 MB')).toHaveCount(1)
   expect(await places()).toEqual(before)
 }
 
