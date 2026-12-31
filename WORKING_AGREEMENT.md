@@ -46,6 +46,11 @@ discovery before the code exists than after.
 the PR only on request. Reference the tracking issue and, when the issue is a
 checklist, tick the item once merged.
 
+**Show UI changes in the PR body.** A PR that changes how a page looks has
+screenshots of it in the description, on a desktop and on a phone, with the old
+look beside the new where there was one. Update them when a later push changes
+the look.
+
 **No scheduled check-ins on a PR.** Never schedule an hourly check-in — or
 any timed one — to poll a PR's CI, mergeability or review threads. Subscribe
 to the PR's activity and end the turn: its events wake the session, and a PR
