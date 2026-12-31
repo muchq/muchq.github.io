@@ -63,7 +63,7 @@ export const INSTRUMENTS: Plugin[] = [
     name: 'Moonquake',
     kind: 'Kick drum',
     description: 'One kick drum at a time, drawn as you shape it, from a clean thump to a folded, driven tail.',
-    image: { src: moonquake, width: 1280, height: 895, alt: 'Moonquake’s editor, drawing a kick' },
+    image: { src: moonquake, width: 1280, height: 749, alt: 'Moonquake’s editor, drawing a kick that dips after its click' },
     clips: ['Garage Knock', 'Psy Kick', 'Long 808'],
   },
   {
