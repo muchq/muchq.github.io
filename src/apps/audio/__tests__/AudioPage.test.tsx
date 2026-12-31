@@ -75,7 +75,8 @@ describe('AudioPage', () => {
     const at = 'https://github.com/muchq/MoonBase/releases/download/offline-v2027.01.15/MuchQ-Plug-Ins-2027.01.15'
     await waitFor(() => expect(offline('Mac')).toHaveAttribute('href', `${at}.pkg`))
     expect(offline('Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
-    const notes = installer().getByRole('link', { name: 'Offline download release notes' })
+    for (const system of ['Mac', 'Linux']) expect(offline(system)).toHaveTextContent(system)
+    const notes = installer().getByRole('link', { name: '2027.01.15 offline download release notes' })
     expect(notes).toHaveAttribute('href', 'https://github.com/muchq/MoonBase/releases/tag/offline-v2027.01.15')
     expect(notes.parentElement).toHaveTextContent(/^2027\.01\.15 · 68\.2 MB or 41\.9 MB$/)
   })
@@ -216,8 +217,9 @@ describe('AudioPage', () => {
       'muchq-plugins remove moono',
     ])
     expect(screen.getByRole('heading', { name: 'Installing without internet' }).nextElementSibling).toHaveTextContent(
-      /On a Mac, .*restart your DAW.* On Linux, .*its folder/
+      /no betas.*On a Mac, .*restart your DAW.* On Linux, .*its folder/
     )
+    expect(screen.getByText(/installed without internet/)).toHaveTextContent('python3 muchq-plugins remove moono')
   })
 
   it('leads from the top of the page to the Linux instructions', () => {

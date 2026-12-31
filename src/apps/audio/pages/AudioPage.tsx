@@ -103,7 +103,7 @@ const Offline = ({ releases: { mac, linux } = {} }: { releases?: SystemReleases 
       <p className={styles.meta}>
         {mac && linux ? (
           <>
-            <a href={mac.notesUrl} aria-label="Offline download release notes">
+            <a href={mac.notesUrl} aria-label={`${mac.version} offline download release notes`}>
               {mac.version}
             </a>{' '}
             · {megabytes(mac.size)} or {megabytes(linux.size)}
@@ -288,9 +288,9 @@ const AudioPage = () => {
           </p>
           <h2>Installing without internet</h2>
           <p>
-            Get the download with every plug-in from the top of this page, and copy it across. On a Mac, open the package,
-            choose the plug-ins you want, then restart your DAW. On Linux, unpack it and run this in its folder, then
-            rescan in your DAW:
+            Get the download with every plug-in from the top of this page, and copy it across. It has no betas. On a Mac,
+            open the package, choose the plug-ins you want, then restart your DAW. On Linux, unpack it and run this in
+            its folder, then rescan in your DAW:
           </p>
           <pre>
             <code>python3 muchq-plugins install --all</code>
@@ -320,7 +320,11 @@ const AudioPage = () => {
             <code>muchq-plugins remove moono</code>
           </pre>
           <p>
-            If you unpacked it yourself, delete it from <code>~/.vst3</code> instead.
+            If you installed without internet, run <code>python3 muchq-plugins remove moono</code> in the folder you
+            unpacked.
+          </p>
+          <p>
+            If you unpacked the plug-in yourself, delete it from <code>~/.vst3</code> instead.
           </p>
           <h2>Something wrong?</h2>
           <p>
