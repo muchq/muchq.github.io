@@ -288,6 +288,15 @@ BREAK = {
 }
 REESE = dict(unison=2, detune=28, sub_shape=2, sub_level=0.3, glide=0.05, filter_slope=1, cutoff=1500, resonance=0.15, filter_drive=10, attack=0.004, sustain=1, release=0.12, rate=0.25, level=-7, lfo_width=0, lfo_cutoff=1, envelope_cutoff=0)
 
+# Panini on each part. The snare's body is around 200 Hz, so the others make room there and
+# the rest stays off the bass. A shape of 2 or 3 cuts all beyond its frequency, 3 more steeply.
+ROOM = {
+    "drums": dict(low_shape=2, low_freq=30, low_mid_freq=320, low_mid_gain=-3, low_mid_width=1.2, high_mid_freq=4500, high_mid_gain=3, high_freq=9000, high_gain=2),
+    "bass": dict(low_shape=3, low_freq=38, low_mid_freq=230, low_mid_gain=-5, low_mid_width=1.4, high_shape=2, high_freq=5000),
+    "stabs": dict(low_shape=3, low_freq=220, low_mid_freq=450, low_mid_gain=-2, high_mid_freq=2500, high_mid_gain=3),
+    "bats": dict(low_shape=3, low_freq=250, low_mid_freq=450, low_mid_gain=-3, high_freq=6000, high_gain=2),
+}
+
 
 def jungle(bundles):
     """A tune for the top of the page, and a plug-in at a time from it. All the drums are Trucks."""
@@ -299,6 +308,11 @@ def jungle(bundles):
     def through(plugin, settings, sound):
         return load(bundles, plugin, settings)(np.array(np.broadcast_to(sound, (2, sound.shape[1])), dtype="float32"), RATE)
 
+    def pan(sound, where):
+        """`where` is -1 for the left to 1 for the right, or an array of them over time."""
+        angle = (np.asarray(where) + 1) * np.pi / 4
+        return sound * np.sqrt(2) * np.stack([np.broadcast_to(side, sound.shape[1]) for side in (np.cos(angle), np.sin(angle))])
+
     def bars(*patterns):
         # Off-beat sixteenths come late, for the shuffle of a played break.
         return [(b * 4 + s + (0.03 if s * 4 % 2 else 0), 0.2, p, v) for b, pattern in enumerate(patterns) for s, _, p, v in steps(pattern)]
@@ -307,16 +321,21 @@ def jungle(bundles):
         return at_peak(sum(parts[name] * 10 ** ((level - loudness(parts[name])) / 20) for name, level in levels.items()), -1)
 
     last = (16, 0.2, 60, 122)
-    # A snare that doubles, and climbs.
+    # A snare that doubles and climbs, from the left to the right.
     fill = [(14.5 + i * 0.25, 0.2, 60 + i * 2, 88 + i * 6) for i in range(3)] + [(15.25 + i * 0.125, 0.1, 66 + i * 2, 88 + i * 6) for i in range(6)]
-    drums = {
-        "kick": (-8, bars("X.x.......xx....", "X.x.......x.....", "X.x...x...xx....", "X.x.......X.....") + [last]),
-        "snare": (-3, bars("....X.......X...", "....X.........X.", "....X.......X...", "....X...........") + fill + [last]),
-        "ghost": (-11, bars(".......o.o.....o", ".......o.o......", ".......o.o.....o", ".......o........")),
-        "ride": (-13, bars(*["x.o.x.o.x.o.x.o."] * 4)),
-        "crash": (-17, [(0, 1, 60, 100), (16, 1, 60, 110)]),
-    }
-    drums = at_peak(sum(at_peak(part("Trucks", BREAK[name], notes), db) for name, (db, notes) in drums.items()), -4)
+    across = np.interp(np.arange(int((EARLY + beats * 60 / bpm) * RATE)) / RATE, [EARLY + s * 60 / bpm for s in (14.5, 15.9)], [-0.8, 0.8])
+    rides = bars(*["x.o.x.o.x.o.x.o."] * 4)
+    # Each is its peak, its place and its notes. The kick and the snare stay in the middle.
+    drums = [
+        ("kick", -8, 0, bars("X.x.......xx....", "X.x.......x.....", "X.x...x...xx....", "X.x.......X.....") + [last]),
+        ("snare", -3, 0, bars("....X.......X...", "....X.........X.", "....X.......X...", "....X...........") + [last]),
+        ("snare", -4, across, fill),
+        ("ghost", -11, -0.5, bars(".......o.o.....o", ".......o.o......", ".......o.o.....o", ".......o........")),
+        ("ride", -13, -0.6, rides[::2]),
+        ("ride", -15, 0.6, rides[1::2]),
+        ("crash", -17, 0, [(0, 1, 60, 100), (16, 1, 60, 110)]),
+    ]
+    drums = at_peak(sum(pan(at_peak(part("Trucks", BREAK[name], notes), db), where) for name, db, where, notes in drums), -4)
     # A sampler's grit, and one room round all of it.
     drums = through("Toasty", dict(drive=9, shape=1, tone=9500), drums)
     drums = through("Squish", dict(ratio=4, knee=3, attack=0.02, release=0.08, threshold=-18), drums)
@@ -324,17 +343,21 @@ def jungle(bundles):
 
     bass = [(0, 3.4, 41, 110), (3.5, 0.45, 44, 100), (4, 3, 41, 110), (7, 0.9, 39, 105), (8, 3.4, 37, 110), (11.5, 0.45, 41, 100), (12, 2.4, 39, 110), (14.5, 1.4, 36, 110), (16, 2.5, 41, 110)]
     chords = [(53, 60, 63, 67, 72), (49, 56, 60, 63, 68), (51, 58, 61, 65, 70), (48, 55, 58, 63, 67)]
-    pad = part("Polymoon", "Warm Pad", [(i * 4, 4, c, 90) for i, c in enumerate(chords)] + [(16, 3, chords[0], 90)])
+    pad = part("Polymoon", PRESETS["Polymoon"]["Warm Pad"] | dict(stereo=1), [(i * 4, 4, c, 90) for i, c in enumerate(chords)] + [(16, 3, chords[0], 90)])
     stabs = part("Billionaire", "Electric Piano", [(s, 0.3, chords[c], v) for s, c, v in ((0, 0, 115), (1.5, 0, 90), (8, 1, 115), (9.5, 1, 90), (16, 0, 110))])
     # A dotted eighth, by the clock, as plug-ins hear no tempo here.
     dub = dict(note=0, time=0.75 * 60 / bpm, feedback=0.68, low_cut=300, high_cut=2400, ping_pong=1, mix=0.45)
+    # Moono is in the middle, so a wide Reese is three: one below 150 Hz, and one a side above.
+    middle = through("Panini", dict(high_shape=3, high_freq=150), part("Moono", REESE, bass))
+    sides = [pan(through("Panini", dict(low_shape=3, low_freq=150), part("Moono", REESE | dict(detune=cents, rate=rate), bass)), where) for cents, rate, where in ((28, 0.25, -0.8), (35, 0.31, 0.8))]
     parts = {
         "drums": drums,
-        "bass": np.broadcast_to(part("Moono", REESE, bass), drums.shape),
+        "bass": middle + 0.7 * sum(sides),
         "stabs": through("Hopscotch", dub, stabs),
         "bats": through("Belfry", PRESETS["Belfry"]["Bats at Dusk"], pad),
     }
-    yield "jungle", "trucks", drums
+    parts = {name: through("Panini", ROOM[name], sound) for name, sound in parts.items()}
+    yield "jungle", "trucks", parts["drums"]
     yield "jungle", "moono", mix(drums=-18, bass=-19)
     yield "jungle", "hopscotch", mix(drums=-20, stabs=-18)
     yield "jungle", "belfry", mix(drums=-20, bats=-18.5)
