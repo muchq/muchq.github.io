@@ -300,7 +300,7 @@ ROOM = {
 
 def jungle(bundles):
     """A tune for the top of the page, and a plug-in at a time from it. All the drums are Trucks."""
-    bpm, beats = 165, 20.5
+    bpm, beats = 165, 25.5
 
     def part(plugin, preset, notes):
         return play(bundles, plugin, preset, bpm, beats, notes)
@@ -316,6 +316,12 @@ def jungle(bundles):
     def bars(*patterns):
         # Off-beat sixteenths come late, for the shuffle of a played break.
         return [(b * 4 + s + (0.03 if s * 4 % 2 else 0), 0.2, p, v) for b, pattern in enumerate(patterns) for s, _, p, v in steps(pattern)]
+
+    def ringing(sound):
+        """With its last beat, from 16, left ringing in a hall."""
+        time = (np.arange(sound.shape[1]) / RATE - EARLY) * bpm / 60
+        send = sound * np.interp(time, [15.98, 16, 17, 17.5], [0, 1, 1, 0])
+        return at_peak(sound + 1.5 * through("Belfry", dict(size=26, decay=4.5, pre_delay=0.02, damping=0.45, low_cut=200, mix=1), send), -1)
 
     def mix(**levels):
         return at_peak(sum(parts[name] * 10 ** ((level - loudness(parts[name])) / 20) for name, level in levels.items()), -1)
@@ -341,9 +347,9 @@ def jungle(bundles):
     drums = through("Squish", dict(ratio=4, knee=3, attack=0.02, release=0.08, threshold=-18), drums)
     drums = through("Belfry", dict(size=6, decay=0.5, damping=0.5, low_cut=250, mix=0.12), drums)
 
-    bass = [(0, 3.4, 41, 110), (3.5, 0.45, 44, 100), (4, 3, 41, 110), (7, 0.9, 39, 105), (8, 3.4, 37, 110), (11.5, 0.45, 41, 100), (12, 2.4, 39, 110), (14.5, 1.4, 36, 110), (16, 2.5, 41, 110)]
+    bass = [(0, 3.4, 41, 110), (3.5, 0.45, 44, 100), (4, 3, 41, 110), (7, 0.9, 39, 105), (8, 3.4, 37, 110), (11.5, 0.45, 41, 100), (12, 2.4, 39, 110), (14.5, 1.4, 36, 110), (16, 1, 41, 110)]
     chords = [(53, 60, 63, 67, 72), (49, 56, 60, 63, 68), (51, 58, 61, 65, 70), (48, 55, 58, 63, 67)]
-    pad = part("Polymoon", PRESETS["Polymoon"]["Warm Pad"] | dict(stereo=1), [(i * 4, 4, c, 90) for i, c in enumerate(chords)] + [(16, 3, chords[0], 90)])
+    pad = part("Polymoon", PRESETS["Polymoon"]["Warm Pad"] | dict(stereo=1), [(i * 4, 4, c, 90) for i, c in enumerate(chords)] + [(16, 1.5, chords[0], 90)])
     stabs = part("Billionaire", "Electric Piano", [(s, 0.3, chords[c], v) for s, c, v in ((0, 0, 115), (1.5, 0, 90), (8, 1, 115), (9.5, 1, 90), (16, 0, 110))])
     # A dotted eighth, by the clock, as plug-ins hear no tempo here.
     dub = dict(note=0, time=0.75 * 60 / bpm, feedback=0.68, low_cut=300, high_cut=2400, ping_pong=1, mix=0.45)
@@ -357,11 +363,11 @@ def jungle(bundles):
         "bats": through("Belfry", PRESETS["Belfry"]["Bats at Dusk"], pad),
     }
     parts = {name: through("Panini", ROOM[name], sound) for name, sound in parts.items()}
-    yield "jungle", "trucks", parts["drums"]
-    yield "jungle", "moono", mix(drums=-18, bass=-19)
-    yield "jungle", "hopscotch", mix(drums=-20, stabs=-18)
-    yield "jungle", "belfry", mix(drums=-20, bats=-18.5)
-    yield "jungle", "tune", through("Quokka", dict(threshold=-7, ceiling=-1), mix(drums=-17, bass=-20, stabs=-24, bats=-24))
+    yield "jungle", "trucks", ringing(parts["drums"])
+    yield "jungle", "moono", ringing(mix(drums=-18, bass=-19))
+    yield "jungle", "hopscotch", ringing(mix(drums=-20, stabs=-18))
+    yield "jungle", "belfry", ringing(mix(drums=-20, bats=-18.5))
+    yield "jungle", "tune", through("Quokka", dict(threshold=-7, ceiling=-1), ringing(mix(drums=-17, bass=-20, stabs=-24, bats=-24)))
 
 
 # ---- Finishing -----------------------------------------------------------------------------
