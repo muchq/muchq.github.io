@@ -73,7 +73,7 @@ export const withDiskImage = (installer: ReturnType<typeof release>) => {
   return { ...installer, assets: [...installer.assets, image(zip, 4247718), image(sum, 92)] }
 }
 
-/** Every plug-in in one download, versioned by its date. */
+/** The plug-ins in one download, versioned by its date. */
 export const offlineRelease = (version: string) => {
   const tag = `offline-v${version}`
   const file = (end: string, size: number) => {
