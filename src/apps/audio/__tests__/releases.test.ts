@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchReleases } from '../releases'
-import { installerRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
+import { installerRelease, release, serveReleases, withApps, withDiskImage, withLinux } from './fakeReleases'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,6 +26,22 @@ describe('fetchReleases', () => {
     const url = 'https://github.com/muchq/MoonBase/releases/download/installer_mac-v1.0.0/MuchQ-Installer-1.0.0.zip'
     expect(found.get('installer_mac')?.mac).toMatchObject({ downloadUrl: url, checksumUrl: `${url}.sha256`, size: 2611074 })
     expect(found.get('moono')?.mac?.downloadUrl).toMatch(/Moono-1\.0\.0\.pkg$/)
+  })
+
+  it("offers the installer's disk image over its .zip", async () => {
+    serveReleases([[withDiskImage(installerRelease('1.4.1')), installerRelease('1.3.0')]])
+    const url = 'https://github.com/muchq/MoonBase/releases/download/installer_mac-v1.4.1/MuchQ-Installer-1.4.1.dmg'
+    expect((await fetchReleases({ installer_mac: ['mac'] })).get('installer_mac')?.mac).toMatchObject({
+      downloadUrl: url,
+      checksumUrl: `${url}.sha256`,
+      size: 4247718,
+    })
+  })
+
+  it("offers a stable installer's .zip over a beta's disk image", async () => {
+    serveReleases([[withDiskImage(installerRelease('1.4.1', { prerelease: true })), installerRelease('1.3.0')]])
+    const found = (await fetchReleases({ installer_mac: ['mac'] })).get('installer_mac')
+    expect(found?.mac?.downloadUrl).toMatch(/MuchQ-Installer-1\.3\.0\.zip$/)
   })
 
   it.each(['Moono-1.0.1-linux-x86_64.tar.gz', 'Moono-1.0.1.zip'])('offers the package of a release that also has %s', async name => {

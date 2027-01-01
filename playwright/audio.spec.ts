@@ -10,7 +10,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
         html_url: `https://github.com/muchq/MoonBase/releases/tag/${id}-v1.0.0`,
-        assets: (id === 'installer_mac' ? ['.zip'] : ['-app-linux-x86_64.tar.gz', '-app.zip', '.pkg', '-linux-x86_64.tar.gz'])
+        assets: (id === 'installer_mac' ? ['.zip', '.dmg'] : ['-app-linux-x86_64.tar.gz', '-app.zip', '.pkg', '-linux-x86_64.tar.gz'])
           .flatMap(file => [file, `${file}.sha256`])
           .map(end => ({
             name: `${id}-1.0.0${end}`,
@@ -166,7 +166,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       await serveReleases(page)
       await page.goto('/audio')
       const button = page.getByRole('link', { name: 'Download MuchQ Installer' })
-      await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac.zip')
+      await expect(button).toHaveAttribute('href', 'https://github.com/dl/installer_mac.dmg')
       await expect(button).toBeInViewport({ ratio: 1 })
     })
 

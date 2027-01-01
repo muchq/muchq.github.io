@@ -283,8 +283,9 @@ const AudioPage = () => {
           </dl>
           <h2>Installing on a Mac</h2>
           <p>
-            Unzip MuchQ Installer, move it to your Applications folder and open it. Install the plug-ins you want, then
-            restart your DAW to load them. For one that is still a beta, choose Beta in MuchQ Installer.
+            Open the download, drag MuchQ Installer to your Applications folder and open it from there. Install the
+            plug-ins you want, then restart your DAW to load them. For one that is still a beta, choose Beta in MuchQ
+            Installer.
           </p>
           <p>
             Or download a plug-in on its own above. Open the package and follow it. It installs both formats for you
