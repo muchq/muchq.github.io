@@ -99,6 +99,14 @@ describe('AudioPage', () => {
     expect(without).not.toHaveTextContent('MuchQ Installer')
   })
 
+  it('explains installing the app in words that suit a disk image and a .zip', () => {
+    serveReleases([])
+    open()
+    const steps = screen.getByRole('heading', { name: 'Installing on a Mac' }).nextElementSibling!
+    expect(steps).toHaveTextContent(/^Open the download, drag MuchQ Installer to your Applications folder and open it from there\./)
+    expect(steps).not.toHaveTextContent(/unzip|disk image/i)
+  })
+
   it('shows each plug-in with a picture, its source and its download', async () => {
     serveReleases([NAMES.map(name => release(`${name.toLowerCase()}-v1.0.0`))])
     open()

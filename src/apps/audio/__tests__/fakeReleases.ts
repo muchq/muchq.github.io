@@ -58,6 +58,17 @@ export const installerRelease = (version = '1.0.0', over: Record<string, unknown
   })
 }
 
+/** Adds the disk image, which the installer's releases have had since 1.4.1. */
+export const withDiskImage = (installer: ReturnType<typeof release>) => {
+  const [sum, zip] = installer.assets
+  const image = (asset: typeof zip, size: number) => ({
+    name: asset.name.replace('.zip', '.dmg'),
+    size,
+    browser_download_url: asset.browser_download_url.replace('.zip', '.dmg'),
+  })
+  return { ...installer, assets: [...installer.assets, image(zip, 4247718), image(sum, 92)] }
+}
+
 /** Every plug-in in one download, versioned by its date. */
 export const offlineRelease = (version: string) => {
   const tag = `offline-v${version}`

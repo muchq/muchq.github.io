@@ -44,7 +44,7 @@ const isBetter = (a: Release, b: Release | undefined) =>
 
 /** Each system's file name ends in the version, then the first of these a release has. */
 const ENDINGS: Record<System, string[]> = {
-  mac: ['.pkg', '.zip'],
+  mac: ['.pkg', '.dmg', '.zip'],
   linux: ['-linux-x86_64.tar.gz'],
   macApp: ['-app.zip'],
   linuxApp: ['-app-linux-x86_64.tar.gz'],
