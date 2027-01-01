@@ -85,7 +85,7 @@ describe('AudioPage', () => {
   it('leaves it to the offline download to say which plug-ins it has', () => {
     serveReleases([])
     open()
-    expect(installer().getByText(/in one download/)).not.toHaveTextContent(/every|all/i)
+    expect(screen.getByRole('main')).not.toHaveTextContent(/(every|all the) plug-ins? in one download|download with every plug-in/)
   })
 
   it('sends the offline download to GitHub until its release is known', () => {
@@ -192,6 +192,12 @@ describe('AudioPage', () => {
     for (const name of [...EFFECTS, ...MODULATORS]) expect(app(name, 'Mac')).toBeNull()
   })
 
+  it('opens by naming every group', () => {
+    serveReleases([])
+    open()
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toHaveTextContent(/^Free instruments, effects and modulators/)
+  })
+
   it('puts the instruments first, then the effects, then the modulators', () => {
     serveReleases([])
     open()
@@ -233,7 +239,7 @@ describe('AudioPage', () => {
       'muchq-plugins remove moono',
     ])
     expect(screen.getByRole('heading', { name: 'Installing without internet' }).nextElementSibling).toHaveTextContent(
-      /no betas.*behind the newest plug-ins.*On a Mac, .*restart your DAW.* On Linux, .*its folder/
+      /no betas.*newest plug-ins may not be in it yet.*release notes.*On a Mac, .*restart your DAW.* On Linux, .*its folder/
     )
     expect(screen.getByText(/installed without internet/)).toHaveTextContent('python3 muchq-plugins remove moono')
   })

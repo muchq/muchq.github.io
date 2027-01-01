@@ -250,7 +250,7 @@ const AudioPage = () => {
           <div>
             <header className={styles.header}>
               <h1>Audio plug-ins</h1>
-              <p>Instruments and effects for your DAW. The instruments also play without one. Free, for Mac and Linux.</p>
+              <p>Free instruments, effects and modulators for Mac and Linux. The instruments also play without a DAW.</p>
               <Tune clip={clip} />
             </header>
             <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
@@ -331,9 +331,9 @@ const AudioPage = () => {
           </p>
           <h2>Installing without internet</h2>
           <p>
-            Get the offline download from the top of this page, and copy it across. It has no betas, and can be behind
-            the newest plug-ins. On a Mac, open the package, choose the plug-ins you want, then restart your DAW. On
-            Linux, unpack it and run this in its folder, then rescan in your DAW:
+            Get the offline download from the top of this page, and copy it across. It has no betas, and the newest
+            plug-ins may not be in it yet: its release notes list what is. On a Mac, open the package, choose the plug-ins
+            you want, then restart your DAW. On Linux, unpack it and run this in its folder, then rescan in your DAW:
           </p>
           <pre>
             <code>python3 muchq-plugins install --all</code>

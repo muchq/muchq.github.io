@@ -148,7 +148,7 @@ export const MODULATORS: Plugin[] = [
     name: 'MultiEnvelope',
     kind: 'Envelopes and LFOs',
     description:
-      'Moves the knobs of other plug-ins, and makes no sound of its own. Four envelopes and four LFOs: waves, noise, chaos or shapes you draw, sent as MIDI or as signals. In these clips it moves Polymoon’s.',
+      'Moves the knobs of other plug-ins, and makes no sound of its own. It has four envelopes, and four LFOs with waves, noise or chaos. Draw your own shape for any of them. Before is Polymoon on its own. In the other clips, MultiEnvelope moves its knobs.',
     image: { src: multienvelope, width: 1280, height: 723, alt: 'MultiEnvelope’s editor, with an envelope over what all eight outputs just did' },
     clips: ['Before', 'Pump', 'Steps'],
   },

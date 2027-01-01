@@ -85,6 +85,36 @@ test('every clip is a sound the browser can play', async ({ page }) => {
   }
 })
 
+test('each clip after a Before sounds different from it', async ({ page }) => {
+  await serveReleases(page)
+  await page.goto('/audio')
+  const hear = async (name: string) => {
+    const loaded = page.waitForResponse(/\.mp3/)
+    await page.getByRole('button', { name, exact: true }).click()
+    return (await (await loaded).body()).toString('base64')
+  }
+  const names = await page.getByRole('button', { name: /^Play / }).evaluateAll(all => all.map(e => e.getAttribute('aria-label') ?? ''))
+  const befores = names.filter(name => name.endsWith(' Before'))
+  expect(befores).toHaveLength(7)
+  for (const name of befores) {
+    const before = await hear(name)
+    for (const other of names.filter(n => n !== name && n.startsWith(name.replace(/Before$/, '')))) {
+      const alike = await page.evaluate(async clips => {
+        const [a, b] = await Promise.all(
+          clips.map(async base64 => {
+            const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+            return (await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.buffer)).getChannelData(0)
+          })
+        )
+        const product = (x: Float32Array, y: Float32Array) => x.reduce((sum, v, i) => sum + v * (y[i] ?? 0), 0)
+        return product(a, b) / Math.sqrt(product(a, a) * product(b, b))
+      }, [before, await hear(other)])
+      // The same sound at any level is 1.
+      expect(alike, other).toBeLessThan(0.995)
+    }
+  }
+})
+
 for (const width of [860, 1280]) {
   test(`the windows and their labels stay in sight at ${width}px, whichever is playing`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
