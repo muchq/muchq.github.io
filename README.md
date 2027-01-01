@@ -41,7 +41,7 @@ npm run deploy
 node scripts/topology-sync.mjs --check
 
 # /audio's sound clips, played by the released Linux plug-ins in ~/.vst3
-# (needs ffmpeg, and pip install pedalboard mido numpy)
+# (needs ffmpeg, and pip install pedalboard dawdreamer mido numpy)
 python scripts/render-audio-clips.py ~/.vst3
 ```
 

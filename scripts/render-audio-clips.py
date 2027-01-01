@@ -1,6 +1,6 @@
 """Renders the sound clips on /audio by playing the released plug-ins.
 
-    pip install pedalboard mido numpy     # and ffmpeg
+    pip install pedalboard dawdreamer mido numpy     # and ffmpeg
     python scripts/render-audio-clips.py ~/.vst3
 
 Takes the folder with the .vst3 bundles, and writes src/apps/audio/clips/<id>-<clip>.mp3.
@@ -16,6 +16,7 @@ import tempfile
 import wave
 from pathlib import Path
 
+import dawdreamer
 import numpy as np
 import pedalboard
 from mido import Message
@@ -124,6 +125,11 @@ PRESETS = {
     "Belfry": {
         "Cathedral": dict(size=32, decay=6.5, pre_delay=0.045, damping=0.6, mix=0.35),
         "Bats at Dusk": dict(size=18, decay=6, damping=0.2, low_cut=140, flutter=0.35, bats=0.35, mix=0.4),
+    },
+    # A sync of 8 is a quarter, 11 an eighth and 14 a sixteenth.
+    "MultiEnvelope": {
+        "Pump": dict(lfo1_shape=3, lfo1_sync=8, lfo1_polarity=1, lfo2_shape=2, lfo2_sync=11, lfo2_polarity=1),
+        "Steps": dict(lfo1_shape=5, lfo1_sync=14, lfo2_shape=9, lfo2_sync=8, env1_attack=0.001, env1_decay=0.08, env1_sustain=0),
     },
     "Quokka": {
         "Streaming Master": dict(threshold=-6),
@@ -275,6 +281,47 @@ def effects(bundles):
         yield plugin.lower(), "Before", sources[source]
         for preset in PRESETS[plugin]:
             yield plugin.lower(), preset, load(bundles, plugin, PRESETS[plugin][preset])(sources[source], RATE)
+
+
+def moved(bundles, plugin, settings, notes, bpm, beats, moves=()):
+    """Every output of the plug-in, as `moves` move its knobs: each is (knob, signal, depth),
+    and a depth of 1 is the knob's whole range. pedalboard hears only the first two outputs."""
+    engine = dawdreamer.RenderEngine(RATE, 64)
+    engine.set_bpm(bpm)
+    found = engine.make_plugin_processor(plugin, str(bundles / f"{plugin}.vst3"))
+    with tempfile.NamedTemporaryFile() as state:
+        state.write(load(bundles, plugin, settings).raw_state)
+        state.flush()
+        found.load_state(state.name)
+    knobs = {knob["name"]: knob["index"] for knob in found.get_parameters_description()}
+    for name, signal, depth in moves:
+        rest = found.get_parameter(knobs[name])
+        found.set_automation(knobs[name], np.clip(rest + depth * signal, 0, 1).astype("float32"))
+    for start, length, pitches, velocity in notes:
+        for pitch in pitches:
+            found.add_midi_note(pitch, velocity, EARLY + start * 60 / bpm, length * 60 / bpm)
+    engine.load_graph([(found, [])])
+    engine.render(EARLY + beats * 60 / bpm)
+    return found.get_audio()
+
+
+def modulators(bundles):
+    bpm, beats = 120, 18
+    chords = [(i * 4, 4, c, 95) for i, c in enumerate(CHORDS)]
+    pad = dict(interval=0.1, level_2=0.8, cutoff=900, resonance=0.25, filter_slope=1, attack=0.02, sustain=1, release=0.4, stereo=0.8, spread=0.8)
+
+    def lfos(preset):
+        """The first two. Its outputs are a silent pair, four envelopes, then the LFOs."""
+        return moved(bundles, "MultiEnvelope", PRESETS["MultiEnvelope"][preset], chords, bpm, beats)[6:8]
+
+    def clip(name, *moves):
+        return "multienvelope", name, moved(bundles, "Polymoon", pad, chords, bpm, beats, moves)
+
+    yield clip("Before")
+    swell, gate = lfos("Pump")
+    yield clip("Pump", ("Level", swell - 1, 0.55), ("Cutoff", gate, 0.14))
+    steps, coin = lfos("Steps")
+    yield clip("Steps", ("Cutoff", steps, 0.24), ("Resonance", coin, 0.25))
 
 
 # Sounds for jungle(), which no plug-in comes with.
@@ -438,7 +485,7 @@ def main():
         if level < LOUDNESS - NEAR:
             raise SystemExit(f"{id} {name} only gets to {level:.1f} LUFS, quieter than the others")
         clips.append((id, name, sound, level - loudness(sound)))
-    processed = list(effects(bundles))
+    processed = [*effects(bundles), *modulators(bundles)]
     for id in dict.fromkeys(id for id, *_ in processed):
         group = [clip for clip in processed if clip[0] == id]
         clips += [(*clip, gain) for clip, gain in zip(group, effect_gains(id, [s for *_, s in group]))]

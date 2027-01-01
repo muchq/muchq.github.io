@@ -4,6 +4,7 @@ import hopscotch from './images/hopscotch.webp'
 import magpie from './images/magpie.webp'
 import moono from './images/moono.webp'
 import moonquake from './images/moonquake.webp'
+import multienvelope from './images/multienvelope.webp'
 import panini from './images/panini.webp'
 import polymoon from './images/polymoon.webp'
 import quokka from './images/quokka.webp'
@@ -18,7 +19,7 @@ export interface Plugin {
   kind: string
   description: string
   image: { src: string; width: number; height: number; alt: string }
-  /** What to hear, by factory preset. An effect's start with what goes into it. */
+  /** What to hear, by factory preset. An effect's or a modulator's start with the sound before it. */
   clips: string[]
 }
 
@@ -140,7 +141,20 @@ export const EFFECTS: Plugin[] = [
   },
 ]
 
-export const PLUGINS = [...INSTRUMENTS, ...EFFECTS]
+/** They only move other plug-ins, so there is no app of one. */
+export const MODULATORS: Plugin[] = [
+  {
+    id: 'multienvelope',
+    name: 'MultiEnvelope',
+    kind: 'Envelopes and LFOs',
+    description:
+      'Moves the knobs of other plug-ins, and makes no sound of its own. Four envelopes and four LFOs: waves, noise, chaos or shapes you draw, sent as MIDI or as signals. In these clips it moves Polymoon’s.',
+    image: { src: multienvelope, width: 1280, height: 723, alt: 'MultiEnvelope’s editor, with an envelope over what all eight outputs just did' },
+    clips: ['Before', 'Pump', 'Steps'],
+  },
+]
+
+export const PLUGINS = [...INSTRUMENTS, ...EFFECTS, ...MODULATORS]
 
 /** What each window at the top of the page plays: its plug-in's part in one tune, `jungle-tune.mp3`. */
 export const JUNGLE = [
