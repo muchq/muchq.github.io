@@ -1,9 +1,13 @@
 import { vi } from 'vitest'
+import { PLUGINS } from '../catalog'
+
+/** What a release's files are named after. */
+const nameOf = (id: string) => PLUGINS.find(plugin => plugin.id === id)?.name ?? id
 
 /** A GitHub release as its REST API sends it, cut to the fields around the ones we read. */
 export const release = (tag: string, over: Record<string, unknown> = {}) => {
   const [id, version] = tag.split('-v')
-  const pkg = `${id[0].toUpperCase()}${id.slice(1)}-${version}.pkg`
+  const pkg = `${nameOf(id)}-${version}.pkg`
   const url = `https://github.com/muchq/MoonBase/releases/download/${tag}/${pkg}`
   return {
     tag_name: tag,
@@ -38,7 +42,7 @@ export const withApps = (plugin: ReturnType<typeof release>) => {
   const url = plugin.html_url.replace('/tag/', '/download/')
   const [, id, version] = /([^/]+)-v([^/]+)$/.exec(url)!
   const app = (end: string) => {
-    const name = `${id[0].toUpperCase()}${id.slice(1)}-${version}-app${end}`
+    const name = `${nameOf(id)}-${version}-app${end}`
     return { name, size: 5000000, browser_download_url: `${url}/${name}` }
   }
   return { ...plugin, assets: [app('-linux-x86_64.tar.gz'), app('.zip'), ...plugin.assets] }

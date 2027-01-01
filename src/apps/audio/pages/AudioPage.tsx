@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navigation from '@/shared/components/Navigation'
-import { EFFECTS, INSTRUMENTS, JUNGLE, PLUGINS, clipUrl, type Plugin } from '../catalog'
+import { EFFECTS, INSTRUMENTS, JUNGLE, MODULATORS, PLUGINS, clipUrl, type Plugin } from '../catalog'
 import { REPO_URL, fetchReleases, type Release, type Releases, type System, type SystemReleases } from '../releases'
 import { useClip } from '../useClip'
 import styles from './AudioPage.module.css'
@@ -9,7 +9,7 @@ import styles from './AudioPage.module.css'
 /** The app's release tag prefix, and its directory in MoonBase. */
 const INSTALLER = 'installer_mac'
 
-/** The release tag prefix of every plug-in in one download. */
+/** The release tag prefix of the plug-ins in one download. */
 const OFFLINE = 'offline'
 
 const LINUX_INSTALLER = 'installer_linux'
@@ -28,7 +28,7 @@ const SYSTEMS: Array<[System, string]> = [
 const WANTED: Record<string, System[]> = {
   [INSTALLER]: ['mac'],
   [OFFLINE]: ['mac', 'linux'],
-  ...Object.fromEntries(EFFECTS.map(p => [p.id, ['mac', 'linux']])),
+  ...Object.fromEntries([...EFFECTS, ...MODULATORS].map(p => [p.id, ['mac', 'linux']])),
   ...Object.fromEntries(INSTRUMENTS.map(p => [p.id, ['mac', 'linux', 'macApp', 'linuxApp']])),
 }
 
@@ -90,12 +90,12 @@ const Offline = ({ releases: { mac, linux } = {} }: { releases?: SystemReleases 
   return (
     <div className={styles.apps}>
       <p>
-        No internet where you make music? Get every plug-in in one download, for{' '}
-        <a href={at(mac)} aria-label="Download every plug-in for Mac">
+        No internet where you make music? Get the plug-ins in one download, for{' '}
+        <a href={at(mac)} aria-label="Download the offline plug-ins for Mac">
           Mac
         </a>{' '}
         or{' '}
-        <a href={at(linux)} aria-label="Download every plug-in for Linux">
+        <a href={at(linux)} aria-label="Download the offline plug-ins for Linux">
           Linux
         </a>
         .
@@ -273,6 +273,7 @@ const AudioPage = () => {
         </div>
         {group('Instruments', INSTRUMENTS)}
         {group('Effects', EFFECTS)}
+        {group('Modulators', MODULATORS)}
         <section className={styles.help}>
           <h2>What you need</h2>
           <dl className={styles.needs}>
@@ -330,9 +331,9 @@ const AudioPage = () => {
           </p>
           <h2>Installing without internet</h2>
           <p>
-            Get the download with every plug-in from the top of this page, and copy it across. It has no betas. On a Mac,
-            open the package, choose the plug-ins you want, then restart your DAW. On Linux, unpack it and run this in
-            its folder, then rescan in your DAW:
+            Get the offline download from the top of this page, and copy it across. It has no betas, and can be behind
+            the newest plug-ins. On a Mac, open the package, choose the plug-ins you want, then restart your DAW. On
+            Linux, unpack it and run this in its folder, then rescan in your DAW:
           </p>
           <pre>
             <code>python3 muchq-plugins install --all</code>
