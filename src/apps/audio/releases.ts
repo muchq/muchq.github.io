@@ -4,6 +4,9 @@ const PER_PAGE = 100
 // GitHub allows an anonymous visitor 60 requests an hour.
 const MAX_PAGES = 5
 
+/** Without a stable release, so there is no use in reading the whole list for one. */
+const BETA_ONLY = ['studio']
+
 /** What a file is for: a system's plug-in, or the app of it that needs no DAW. */
 export type System = 'mac' | 'linux' | 'macApp' | 'linuxApp'
 
@@ -99,7 +102,10 @@ export async function fetchReleases(
     }
     onPage?.(new Map(best))
     const settled = Object.entries(wanted).every(([id, systems]) =>
-      systems.every(system => best.get(id)?.[system]?.beta === false)
+      systems.every(system => {
+        const release = best.get(id)?.[system]
+        return release && (!release.beta || BETA_ONLY.includes(id))
+      })
     )
     if (releases.length < PER_PAGE || settled) break
   }

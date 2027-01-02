@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['installer_mac', 'offline', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry', 'multienvelope'].map(id => ({
+      json: ['installer_mac', 'offline', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry', 'multienvelope', 'studio'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -33,11 +33,11 @@ const expectStill = async (page: Page) => {
         return [x, y, height].map(Math.round)
       })
     )
-  await expect(page.getByRole('article')).toHaveCount(13)
+  await expect(page.getByRole('article')).toHaveCount(14)
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
   arrive()
-  await expect(page.getByText('1.0.0 beta')).toHaveCount(33)
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
   await expect(page.getByText('6.9 MB or 6.9 MB')).toHaveCount(1)
   expect(await places()).toEqual(before)
 }
@@ -148,7 +148,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(33)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>

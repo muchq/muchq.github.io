@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchReleases } from '../releases'
-import { installerRelease, release, serveReleases, withApps, withDiskImage, withLinux } from './fakeReleases'
+import { installerRelease, release, serveReleases, studioRelease, withApps, withDiskImage, withLinux } from './fakeReleases'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -147,6 +147,18 @@ describe('fetchReleases', () => {
     const fetch = serveReleases([[release('moono-v1.0.0'), ...filler(99)], filler(100)])
     await fetchReleases({ moono: ['mac'] })
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't look past Studio's newest beta for a stable one, which it has never had", async () => {
+    const fetch = serveReleases([[studioRelease('0.9.0'), studioRelease('0.12.0'), ...filler(98)], filler(100)])
+    const found = (await fetchReleases({ studio: ['mac', 'linux'] })).get('studio')
+    expect(found?.mac).toMatchObject({ version: '0.12.0', beta: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers a stable Studio over a newer beta', async () => {
+    serveReleases([[studioRelease('1.1.0'), studioRelease('1.0.0', { prerelease: false })]])
+    expect((await fetchReleases({ studio: ['mac'] })).get('studio')?.mac).toMatchObject({ version: '1.0.0', beta: false })
   })
 
   it('gives up after five pages', async () => {

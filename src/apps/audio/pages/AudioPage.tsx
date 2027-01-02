@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navigation from '@/shared/components/Navigation'
-import { EFFECTS, INSTRUMENTS, JUNGLE, MODULATORS, PLUGINS, clipUrl, type Plugin } from '../catalog'
+import { EFFECTS, INSTRUMENTS, JUNGLE, MODULATORS, PLUGINS, WORKSTATION, clipUrl, type Plugin } from '../catalog'
 import { REPO_URL, fetchReleases, type Release, type Releases, type System, type SystemReleases } from '../releases'
 import { useClip } from '../useClip'
 import styles from './AudioPage.module.css'
@@ -28,7 +28,7 @@ const SYSTEMS: Array<[System, string]> = [
 const WANTED: Record<string, System[]> = {
   [INSTALLER]: ['mac'],
   [OFFLINE]: ['mac', 'linux'],
-  ...Object.fromEntries([...EFFECTS, ...MODULATORS].map(p => [p.id, ['mac', 'linux']])),
+  ...Object.fromEntries([...EFFECTS, ...MODULATORS, ...WORKSTATION].map(p => [p.id, ['mac', 'linux']])),
   ...Object.fromEntries(INSTRUMENTS.map(p => [p.id, ['mac', 'linux', 'macApp', 'linuxApp']])),
 }
 
@@ -176,18 +176,20 @@ const PluginEntry = ({ plugin, releases, clip: { playing, toggle }, app }: Entry
         <p className={styles.kind}>{plugin.kind}</p>
         <h3 id={`${id}-name`}>{name}</h3>
         <p>{plugin.description}</p>
-        <div className={styles.clips} role="group" aria-label={`Hear ${name}`}>
-          {plugin.clips.map(clip => {
-            const src = clipUrl(id, clip)
-            const on = playing === src
-            return (
-              <button key={clip} type="button" onClick={() => toggle(src)} aria-label={`${on ? 'Stop' : 'Play'} ${name} ${clip}`}>
-                <PlayIcon on={on} />
-                {clip}
-              </button>
-            )
-          })}
-        </div>
+        {plugin.clips.length > 0 && (
+          <div className={styles.clips} role="group" aria-label={`Hear ${name}`}>
+            {plugin.clips.map(clip => {
+              const src = clipUrl(id, clip)
+              const on = playing === src
+              return (
+                <button key={clip} type="button" onClick={() => toggle(src)} aria-label={`${on ? 'Stop' : 'Play'} ${name} ${clip}`}>
+                  <PlayIcon on={on} />
+                  {clip}
+                </button>
+              )
+            })}
+          </div>
+        )}
         <ul className={styles.systems}>
           {SYSTEMS.map(([system, label]) => (
             <li key={system}>
@@ -274,6 +276,7 @@ const AudioPage = () => {
         {group('Instruments', INSTRUMENTS)}
         {group('Effects', EFFECTS)}
         {group('Modulators', MODULATORS)}
+        {group('Workstation', WORKSTATION)}
         <section className={styles.help}>
           <h2>What you need</h2>
           <dl className={styles.needs}>
@@ -346,6 +349,20 @@ const AudioPage = () => {
           </p>
           <p>
             Each plays every MIDI keyboard you plug in. Without one, click its piano or use your computer’s keys.
+          </p>
+          <h2>Installing MuchQ Studio</h2>
+          <p>On a Mac, choose it under Apps in MuchQ Installer. On Linux, install it by name:</p>
+          <pre>
+            <code>muchq-plugins install studio</code>
+          </pre>
+          <p>
+            Both update it too, and offer its betas to everyone until it has a stable version. The offline download doesn’t
+            have it.
+          </p>
+          <p>
+            Or download it above. On a Mac, unzip it, move it to your Applications folder and open it. On Linux, unpack it
+            and run <code>MuchQ-Studio</code>. There it needs what the other apps do, and Zenity or KDialog to open and save
+            songs.
           </p>
           <h2>Removing on a Mac</h2>
           <p>

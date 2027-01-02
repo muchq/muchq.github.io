@@ -9,6 +9,7 @@ import panini from './images/panini.webp'
 import polymoon from './images/polymoon.webp'
 import quokka from './images/quokka.webp'
 import squish from './images/squish.webp'
+import studio from './images/studio.webp'
 import toasty from './images/toasty.webp'
 import trucks from './images/trucks.webp'
 
@@ -19,7 +20,7 @@ export interface Plugin {
   kind: string
   description: string
   image: { src: string; width: number; height: number; alt: string }
-  /** What to hear, by factory preset. An effect's or a modulator's start with the sound before it. */
+  /** What to hear, by factory preset. An effect's or a modulator's start with the sound before it. Studio has none. */
   clips: string[]
 }
 
@@ -151,6 +152,19 @@ export const MODULATORS: Plugin[] = [
       'Moves the knobs of other plug-ins, and makes no sound of its own. It has four envelopes, and four LFOs with waves, noise or chaos. Draw your own shape for any of them. Before is Polymoon on its own. In the other clips, MultiEnvelope moves its knobs.',
     image: { src: multienvelope, width: 1280, height: 723, alt: 'MultiEnvelope’s editor, with an envelope over what all eight outputs just did' },
     clips: ['Before', 'Pump', 'Steps'],
+  },
+]
+
+/** The app that hosts the rest. */
+export const WORKSTATION: Plugin[] = [
+  {
+    id: 'studio',
+    name: 'MuchQ Studio',
+    kind: 'App',
+    description:
+      'Make songs with any VST3 plug-in, such as the ones above. Tracks for notes and sound files, a piano roll, loops, a mixer, and curves that move any knob. It comes with no instruments.',
+    image: { src: studio, width: 1280, height: 860, alt: 'MuchQ Studio, with a synth, a breakbeat and other sound files on its tracks' },
+    clips: [],
   },
 ]
 

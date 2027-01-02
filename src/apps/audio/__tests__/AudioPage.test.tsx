@@ -3,7 +3,7 @@ import { Link, MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { JUNGLE, PLUGINS, clipUrl } from '../catalog'
-import { installerRelease, offlineRelease, release, serveReleases, withApps, withLinux } from './fakeReleases'
+import { installerRelease, offlineRelease, release, serveReleases, studioRelease, withApps, withLinux } from './fakeReleases'
 
 const INSTRUMENTS = ['Moono', 'Polymoon', 'Billionaire', 'Moonquake', 'Trucks', 'Magpie']
 const EFFECTS = ['Quokka', 'Squish', 'Panini', 'Toasty', 'Hopscotch', 'Belfry']
@@ -53,7 +53,7 @@ describe('AudioPage', () => {
       'https://github.com/muchq/MoonBase/tree/main/domains/media/apps/installer_mac'
     )
     expect(screen.getAllByRole('link', { name: /^Download/ })[0]).toBe(installerDownload())
-    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length)
+    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length + 1)
   })
 
   it('offers a stable installer over a newer beta', async () => {
@@ -117,7 +117,7 @@ describe('AudioPage', () => {
   it('shows each plug-in with a picture, its source and its download', async () => {
     serveReleases([NAMES.map(name => release(`${name.toLowerCase()}-v1.0.0`))])
     open()
-    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length)
+    expect(screen.getAllByRole('article')).toHaveLength(NAMES.length + 1)
     for (const name of NAMES) {
       await waitFor(() => expect(download(name)).toHaveAttribute('href', PACKAGE(name)))
       expect(entry(name).getByRole('img', { name: new RegExp(name) })).toBeInTheDocument()
@@ -154,9 +154,9 @@ describe('AudioPage', () => {
     expect(entry('Moono').queryByRole('link', { name: /for Linux (checksum|release notes)/ })).toBeNull()
   })
 
-  it('needs one page of the list once everything on it is stable', async () => {
+  it('needs one page of the list once everything on it is stable, but for Studio', async () => {
     const stable = (name: string) => withLinux(release(`${name.toLowerCase()}-v1.0.1`))
-    const page = [installerRelease(), offlineRelease('2026.12.31'), ...INSTRUMENTS.map(name => withApps(stable(name))), ...[...EFFECTS, ...MODULATORS].map(stable)]
+    const page = [studioRelease('0.12.0'), installerRelease(), offlineRelease('2026.12.31'), ...INSTRUMENTS.map(name => withApps(stable(name))), ...[...EFFECTS, ...MODULATORS].map(stable)]
     const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
@@ -168,6 +168,7 @@ describe('AudioPage', () => {
     ['Instruments', INSTRUMENTS],
     ['Effects', EFFECTS],
     ['Modulators', MODULATORS],
+    ['Workstation', ['MuchQ Studio']],
   ])('groups the %s', (heading, names) => {
     serveReleases([])
     open()
@@ -192,16 +193,44 @@ describe('AudioPage', () => {
     for (const name of [...EFFECTS, ...MODULATORS]) expect(app(name, 'Mac')).toBeNull()
   })
 
+  it('offers Studio for each system as a beta, with nothing to hear', async () => {
+    serveReleases([[studioRelease('0.12.0')]])
+    open()
+    const studio = entry('MuchQ Studio')
+    const at = 'https://github.com/muchq/MoonBase/releases/download/studio-v0.12.0/MuchQ-Studio-0.12.0'
+    expect(download('MuchQ Studio')).toHaveAttribute('href', ON_GITHUB('MuchQ%20Studio'))
+    await waitFor(() => expect(download('MuchQ Studio')).toHaveAttribute('href', `${at}.zip`))
+    expect(download('MuchQ Studio', 'Linux')).toHaveAttribute('href', `${at}-linux-x86_64.tar.gz`)
+    expect(studio.getAllByText(/^0\.12\.0 beta · /)).toHaveLength(2)
+    expect(studio.getByRole('link', { name: 'MuchQ Studio for Mac checksum' })).toHaveAttribute('href', `${at}.zip.sha256`)
+    expect(studio.getByRole('link', { name: 'MuchQ Studio source' })).toHaveAttribute(
+      'href',
+      'https://github.com/muchq/MoonBase/tree/main/domains/media/apps/studio'
+    )
+    expect(studio.queryByRole('group')).toBeNull()
+    expect(studio.queryByText(/No DAW/)).toBeNull()
+  })
+
+  it('says how to install Studio, and that the offline download lacks it', () => {
+    serveReleases([])
+    open()
+    const how = screen.getByRole('heading', { name: 'Installing MuchQ Studio' }).nextElementSibling
+    expect(how).toHaveTextContent(/under Apps in MuchQ Installer.*On Linux/)
+    expect(how?.nextElementSibling).toHaveTextContent('muchq-plugins install studio')
+    expect(screen.getByText(/offline download doesn’t have it/)).toBeInTheDocument()
+    expect(screen.getByText(/Zenity or KDialog/)).toHaveTextContent(/On a Mac, unzip.*On Linux, unpack.*MuchQ-Studio/)
+  })
+
   it('opens by naming every group', () => {
     serveReleases([])
     open()
     expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toHaveTextContent(/^Free instruments, effects and modulators/)
   })
 
-  it('puts the instruments first, then the effects, then the modulators', () => {
+  it('puts the instruments first, then the effects, then the modulators, then what hosts them', () => {
     serveReleases([])
     open()
-    expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(NAMES)
+    expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual([...NAMES, 'MuchQ Studio'])
   })
 
   it('says how to play without a DAW, and how each installer gets a beta', () => {
@@ -236,6 +265,7 @@ describe('AudioPage', () => {
       'muchq-plugins update',
       'mkdir -p ~/.vst3 && tar -xzf FILE -C ~/.vst3',
       'python3 muchq-plugins install --all',
+      'muchq-plugins install studio',
       'muchq-plugins remove moono',
     ])
     expect(screen.getByRole('heading', { name: 'Installing without internet' }).nextElementSibling).toHaveTextContent(
