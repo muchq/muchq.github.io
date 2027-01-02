@@ -216,6 +216,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       const play = page.getByRole('button', { name: 'Play some jungle' })
       await expect(play).toBeInViewport({ ratio: 1 })
       const installer = page.getByRole('link', { name: 'Download MuchQ Installer' })
+      await page.evaluate(() => document.fonts.ready)
       const before = await installer.boundingBox()
       await play.click()
       await page.waitForTimeout(500)
