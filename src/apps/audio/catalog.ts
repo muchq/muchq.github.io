@@ -163,7 +163,7 @@ export const WORKSTATION: Plugin[] = [
     kind: 'App',
     description:
       'Make songs with any VST3 plug-in, such as the ones above. Tracks for notes and sound files, a piano roll, loops, a mixer, and curves that move any knob. It comes with no instruments.',
-    image: { src: studio, width: 1280, height: 860, alt: 'MuchQ Studio, with a synth, a breakbeat and other sound files on its tracks' },
+    image: { src: studio, width: 1280, height: 768, alt: 'MuchQ Studio, with synths and sound files on its tracks, over a mixer of them' },
     clips: [],
   },
 ]
