@@ -5,7 +5,7 @@ const serveReleases = (page: Page, after?: Promise<void>) =>
     await after
     await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: ['installer_mac', 'offline', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry', 'multienvelope'].map(id => ({
+      json: ['installer_mac', 'offline', 'moono', 'polymoon', 'billionaire', 'moonquake', 'trucks', 'magpie', 'quokka', 'squish', 'panini', 'toasty', 'hopscotch', 'belfry', 'multienvelope', 'studio'].map(id => ({
         tag_name: `${id}-v1.0.0`,
         prerelease: true,
         published_at: '2026-12-29T00:22:52Z',
@@ -33,11 +33,11 @@ const expectStill = async (page: Page) => {
         return [x, y, height].map(Math.round)
       })
     )
-  await expect(page.getByRole('article')).toHaveCount(13)
+  await expect(page.getByRole('article')).toHaveCount(14)
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
   arrive()
-  await expect(page.getByText('1.0.0 beta')).toHaveCount(33)
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
   await expect(page.getByText('6.9 MB or 6.9 MB')).toHaveCount(1)
   expect(await places()).toEqual(before)
 }
@@ -51,6 +51,16 @@ test('a group stands above its plug-ins on a small phone', async ({ page }) => {
   const size = (name: string) =>
     page.getByRole('heading', { name, exact: true }).evaluate(e => parseFloat(getComputedStyle(e).fontSize))
   expect(await size('Instruments')).toBeGreaterThan(await size('Moono'))
+})
+
+test('no link is left in the browser’s own dark blue', async ({ page }) => {
+  await serveReleases(page)
+  await page.goto('/audio')
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
+  const blue = await page
+    .locator('main a')
+    .evaluateAll(all => all.filter(a => getComputedStyle(a).color === 'rgb(0, 0, 238)').map(a => a.textContent))
+  expect(blue).toEqual([])
 })
 
 test('nothing moves on a small phone when the releases arrive', async ({ page }) => {
@@ -148,7 +158,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the address opens the catalog, which fits the screen and loads each picture', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await expect(page.getByText('1.0.0 beta')).toHaveCount(33)
+      await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
       // index.css hides sideways overflow on html and body, so ask the content.
       expect(
         await page.evaluate(() =>
@@ -206,6 +216,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
       const play = page.getByRole('button', { name: 'Play some jungle' })
       await expect(play).toBeInViewport({ ratio: 1 })
       const installer = page.getByRole('link', { name: 'Download MuchQ Installer' })
+      await page.evaluate(() => document.fonts.ready)
       const before = await installer.boundingBox()
       await play.click()
       await page.waitForTimeout(500)
@@ -267,7 +278,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the link for Linux lands on its instructions, clear of the nav', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await page.getByRole('link', { name: 'muchq-plugins', exact: true }).click()
+      await page.getByRole('region', { name: 'MuchQ Installer' }).getByRole('link', { name: 'muchq-plugins' }).click()
       const heading = page.getByRole('heading', { name: 'Installing on Linux' })
       const nav = (await page.getByRole('navigation').boundingBox())!
       await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(nav.height + 80)

@@ -73,6 +73,25 @@ export const withDiskImage = (installer: ReturnType<typeof release>) => {
   return { ...installer, assets: [...installer.assets, image(zip, 4247718), image(sum, 92)] }
 }
 
+/** MuchQ Studio's, an app with no plug-in and so no .pkg, and only ever a beta so far. */
+export const studioRelease = (version: string, over: Record<string, unknown> = {}) => {
+  const tag = `studio-v${version}`
+  const file = (end: string, size: number) => {
+    const name = `MuchQ-Studio-${version}${end}`
+    return { name, size, browser_download_url: `https://github.com/muchq/MoonBase/releases/download/${tag}/${name}` }
+  }
+  return release(tag, {
+    prerelease: true,
+    assets: [
+      file('-linux-x86_64.tar.gz', 4253972),
+      file('-linux-x86_64.tar.gz.sha256', 106),
+      file('.zip', 3567056),
+      file('.zip.sha256', 90),
+    ],
+    ...over,
+  })
+}
+
 /** The plug-ins in one download, versioned by its date. */
 export const offlineRelease = (version: string) => {
   const tag = `offline-v${version}`

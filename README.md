@@ -56,7 +56,7 @@ python scripts/render-audio-clips.py ~/.vst3
 | `/tracy` | Ray tracer portraits |
 | `/posterize` | Image posterizer |
 | `/wordchains` | Single-player Word Chains: Quick Play, Daily Challenge, and Time Attack |
-| `/audio` | The audio plug-ins built in MoonBase, with sound clips, and Mac and Linux downloads (the instruments as apps too) read from its GitHub releases; `/audio#moono` links to one |
+| `/audio` | The audio plug-ins and MuchQ Studio, built in MoonBase, with sound clips, and Mac and Linux downloads (the instruments as apps too) read from its GitHub releases; `/audio#moono` links to one |
 | `/metrics` | Live service/host dashboards for the backend fleet |
 | `/stats` | What the apps did — rooms, games and queries — and what the gateway saw: crawlers, scanners, short-link popularity |
 | `/deja` | The anomaly detector over the access-log token stream, live: its tape, learning curve, and a way to ask it |
