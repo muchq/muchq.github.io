@@ -252,7 +252,10 @@ const AudioPage = () => {
           <div>
             <header className={styles.header}>
               <h1>Audio plug-ins</h1>
-              <p>Free instruments, effects and modulators for Mac and Linux. The instruments also play without a DAW.</p>
+              <p>
+                Free instruments, effects and modulators for Mac and Linux. Use your DAW, or try ours,{' '}
+                <a href="#studio">MuchQ Studio</a>.
+              </p>
               <Tune clip={clip} />
             </header>
             <section className={`${styles.installer} ${styles.words}`} aria-labelledby="installer-name">
@@ -351,7 +354,10 @@ const AudioPage = () => {
             Each plays every MIDI keyboard you plug in. Without one, click its piano or use your computer’s keys.
           </p>
           <h2>Installing MuchQ Studio</h2>
-          <p>On a Mac, choose it under Apps in MuchQ Installer. On Linux, install it by name:</p>
+          <p>
+            It is for the same systems as the plug-ins. On a Mac, choose it under Apps in MuchQ Installer. On Linux, get{' '}
+            <a href="#linux">muchq-plugins</a> and run this. If it says there is no plug-in called studio, get it again.
+          </p>
           <pre>
             <code>muchq-plugins install studio</code>
           </pre>
@@ -361,8 +367,12 @@ const AudioPage = () => {
           </p>
           <p>
             Or download it above. On a Mac, unzip it, move it to your Applications folder and open it. On Linux, unpack it
-            and run <code>MuchQ-Studio</code>. There it needs what the other apps do, and Zenity or KDialog to open and save
-            songs.
+            and run <code>MuchQ-Studio</code>.
+          </p>
+          <p>On Linux, either way, it needs what the other apps do, and Zenity or KDialog to open and save songs.</p>
+          <p>
+            To remove it, close it, then use MuchQ Installer or <code>muchq-plugins remove studio</code>. If you unpacked it
+            yourself, delete it. Your songs and settings stay.
           </p>
           <h2>Removing on a Mac</h2>
           <p>

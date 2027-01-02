@@ -154,9 +154,9 @@ describe('AudioPage', () => {
     expect(entry('Moono').queryByRole('link', { name: /for Linux (checksum|release notes)/ })).toBeNull()
   })
 
-  it('needs one page of the list once everything on it is stable, but for Studio', async () => {
+  it('needs one page of the list once everything on it is stable', async () => {
     const stable = (name: string) => withLinux(release(`${name.toLowerCase()}-v1.0.1`))
-    const page = [studioRelease('0.12.0'), installerRelease(), offlineRelease('2026.12.31'), ...INSTRUMENTS.map(name => withApps(stable(name))), ...[...EFFECTS, ...MODULATORS].map(stable)]
+    const page = [studioRelease('1.0.0', { prerelease: false }), installerRelease(), offlineRelease('2026.12.31'), ...INSTRUMENTS.map(name => withApps(stable(name))), ...[...EFFECTS, ...MODULATORS].map(stable)]
     const fetch = serveReleases([[...page, ...Array.from({ length: 100 - page.length }, () => ({}))], []])
     open()
     await waitFor(() => expect(download('Quokka', 'Linux')).toHaveAttribute('href', LINUX('Quokka')))
@@ -211,20 +211,25 @@ describe('AudioPage', () => {
     expect(studio.queryByText(/No DAW/)).toBeNull()
   })
 
-  it('says how to install Studio, and that the offline download lacks it', () => {
+  it('says how to install and remove Studio, where it runs, and that the offline download lacks it', () => {
     serveReleases([])
     open()
     const how = screen.getByRole('heading', { name: 'Installing MuchQ Studio' }).nextElementSibling
-    expect(how).toHaveTextContent(/under Apps in MuchQ Installer.*On Linux/)
+    expect(how).toHaveTextContent(/same systems as the plug-ins.*under Apps in MuchQ Installer.*On Linux.*no plug-in called studio.*again/)
     expect(how?.nextElementSibling).toHaveTextContent('muchq-plugins install studio')
     expect(screen.getByText(/offline download doesn’t have it/)).toBeInTheDocument()
-    expect(screen.getByText(/Zenity or KDialog/)).toHaveTextContent(/On a Mac, unzip.*On Linux, unpack.*MuchQ-Studio/)
+    expect(screen.getByText(/^Or download it above/)).toHaveTextContent(/On a Mac, unzip.*On Linux, unpack.*MuchQ-Studio/)
+    expect(screen.getByText(/Zenity or KDialog/)).toHaveTextContent(/^On Linux, either way/)
+    expect(screen.getByText(/songs and settings stay/)).toHaveTextContent(/MuchQ Installer.*muchq-plugins remove studio.*yourself/)
   })
 
   it('opens by naming every group', () => {
     serveReleases([])
     open()
-    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toHaveTextContent(/^Free instruments, effects and modulators/)
+    const intro = screen.getByRole('heading', { level: 1 }).nextElementSibling as HTMLElement
+    expect(intro).toHaveTextContent(/^Free instruments, effects and modulators/)
+    const link = within(intro).getByRole('link', { name: 'MuchQ Studio' })
+    expect(document.getElementById(link.getAttribute('href')!.slice(1))).toBe(screen.getByRole('article', { name: 'MuchQ Studio' }))
   })
 
   it('puts the instruments first, then the effects, then the modulators, then what hosts them', () => {
@@ -277,7 +282,7 @@ describe('AudioPage', () => {
   it('leads from the top of the page to the Linux instructions', () => {
     serveReleases([[]])
     open()
-    const link = screen.getByRole('link', { name: 'muchq-plugins' })
+    const link = installer().getByRole('link', { name: 'muchq-plugins' })
     const target = document.getElementById(link.getAttribute('href')!.slice(1))
     expect(target).toHaveTextContent('Installing on Linux')
   })

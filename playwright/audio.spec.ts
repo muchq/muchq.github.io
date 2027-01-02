@@ -53,6 +53,16 @@ test('a group stands above its plug-ins on a small phone', async ({ page }) => {
   expect(await size('Instruments')).toBeGreaterThan(await size('Moono'))
 })
 
+test('no link is left in the browser’s own dark blue', async ({ page }) => {
+  await serveReleases(page)
+  await page.goto('/audio')
+  await expect(page.getByText('1.0.0 beta')).toHaveCount(35)
+  const blue = await page
+    .locator('main a')
+    .evaluateAll(all => all.filter(a => getComputedStyle(a).color === 'rgb(0, 0, 238)').map(a => a.textContent))
+  expect(blue).toEqual([])
+})
+
 test('nothing moves on a small phone when the releases arrive', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await expectStill(page)
@@ -267,7 +277,7 @@ for (const [name, use] of [['a phone', phone], ['a desktop', {}]] as const) {
     test('the link for Linux lands on its instructions, clear of the nav', async ({ page }) => {
       await serveReleases(page)
       await page.goto('/audio')
-      await page.getByRole('link', { name: 'muchq-plugins', exact: true }).click()
+      await page.getByRole('region', { name: 'MuchQ Installer' }).getByRole('link', { name: 'muchq-plugins' }).click()
       const heading = page.getByRole('heading', { name: 'Installing on Linux' })
       const nav = (await page.getByRole('navigation').boundingBox())!
       await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(nav.height + 80)

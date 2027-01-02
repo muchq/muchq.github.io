@@ -237,6 +237,7 @@
   gap: 0.25rem 1.25rem;
 }
 
+.header a,
 .links a,
 .words p a,
 .help a {
